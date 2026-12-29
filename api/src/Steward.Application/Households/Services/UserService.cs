@@ -1,4 +1,3 @@
-using Steward.Application.Common.Interfaces;
 using Steward.Application.Households.Interfaces;
 using Steward.Application.Households.Models;
 using Steward.Domain.Households;
@@ -7,28 +6,24 @@ namespace Steward.Application.Households.Services;
 
 public sealed class UserService(
     IUserRepository userRepository,
-    IUnitOfWork unitOfWork)
+    IUserIdentityService userIdentityService)
 {
     public async Task<UserDto> CreateAsync(
         string email,
         string displayName,
+        string password,
         CancellationToken cancellationToken = default)
     {
         var user = new User(email, displayName);
 
-        var existingUser = await userRepository.GetByEmailAsync(
-            user.Email ?? throw new InvalidOperationException("Email is required."),
-            cancellationToken);
+        var errors = await userIdentityService.CreateAsync(
+            user, password, cancellationToken);
 
-        if (existingUser is not null)
+        if (errors.Count > 0)
         {
             throw new InvalidOperationException(
-                "A user with this email already exists.");
+                string.Join("; ", errors));
         }
-
-        userRepository.Add(user);
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ToDto(user);
     }
@@ -47,7 +42,8 @@ public sealed class UserService(
     {
         return new UserDto(
             user.Id,
-            user.Email ?? throw new InvalidOperationException("Email is required."),
+            user.Email ?? throw new InvalidOperationException(
+                "Email is required."),
             user.DisplayName,
             user.CreatedAt);
     }

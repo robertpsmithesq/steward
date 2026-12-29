@@ -15,18 +15,4 @@ internal sealed class UserRepository(
             user => user.Id == id,
             cancellationToken);
     }
-
-    public Task<User?> GetByEmailAsync(
-        string email,
-        CancellationToken cancellationToken = default)
-    {
-        return context.Users.SingleOrDefaultAsync(
-            user => user.Email == email,
-            cancellationToken);
-    }
-
-    public void Add(User user)
-    {
-        context.Users.Add(user);
-    }
 }

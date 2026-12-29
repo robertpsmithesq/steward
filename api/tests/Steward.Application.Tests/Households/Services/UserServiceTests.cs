@@ -1,5 +1,4 @@
 using NSubstitute;
-using Steward.Application.Common.Interfaces;
 using Steward.Application.Households.Interfaces;
 using Steward.Application.Households.Services;
 using Steward.Domain.Households;
@@ -11,53 +10,58 @@ public sealed class UserServiceTests
     private readonly IUserRepository _userRepository =
         Substitute.For<IUserRepository>();
 
-    private readonly IUnitOfWork _unitOfWork =
-        Substitute.For<IUnitOfWork>();
+    private readonly IUserIdentityService _userIdentityService =
+        Substitute.For<IUserIdentityService>();
 
     private readonly UserService _service;
 
     public UserServiceTests()
     {
-        _service = new UserService(_userRepository, _unitOfWork);
+        _service = new UserService(
+            _userRepository, _userIdentityService);
     }
 
     [Fact]
-    public async Task CreateAsync_NewEmail_CreatesAndPersistsUser()
+    public async Task CreateAsync_ValidArguments_CreatesUser()
     {
+        const string password = "ExamplePassword123!";
+
+        _userIdentityService.CreateAsync(
+            Arg.Any<User>(),
+            password,
+            Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<string>());
+
         var result = await _service.CreateAsync(
-            "sam@example.com", "Sam", TestContext.Current.CancellationToken);
+            "sam@example.com", "Sam", password,
+            TestContext.Current.CancellationToken);
 
         Assert.NotEqual(Guid.Empty, result.Id);
         Assert.Equal("sam@example.com", result.Email);
         Assert.Equal("Sam", result.DisplayName);
 
-        _userRepository.Received(1).Add(
-            Arg.Is<User>(user => user.Id == result.Id));
-
-        await _unitOfWork.Received(1)
-            .SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _userIdentityService.Received(1).CreateAsync(
+            Arg.Is<User>(user => user.Id == result.Id),
+            password,
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task CreateAsync_ExistingEmail_RejectsCreation()
+    public async Task CreateAsync_IdentityRejectsUser_ThrowsException()
     {
-        const string email = "sam@example.com";
-        var existingUser = new User(email, "Sam");
-
-        _userRepository.GetByEmailAsync(
-            email,
+        _userIdentityService.CreateAsync(
+            Arg.Any<User>(),
+            Arg.Any<string>(),
             Arg.Any<CancellationToken>())
-            .Returns(existingUser);
+            .Returns(new[] { "User creation failed." });
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _service.CreateAsync(
-                email, "Another User",
-                TestContext.Current.CancellationToken));
+        var exception =
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => _service.CreateAsync(
+                    "sam@example.com", "Sam", "password",
+                    TestContext.Current.CancellationToken));
 
-        _userRepository.DidNotReceive().Add(Arg.Any<User>());
-
-        await _unitOfWork.DidNotReceive()
-            .SaveChangesAsync(Arg.Any<CancellationToken>());
+        Assert.Equal("User creation failed.", exception.Message);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Steward.Application.Common.Interfaces;
 using Steward.Application.Households.Interfaces;
 using Steward.Domain.Households;
+using Steward.Infrastructure.Identity;
 using Steward.Infrastructure.Persistence;
 using Steward.Infrastructure.Persistence.Repositories.Households;
 
@@ -28,6 +29,8 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<StewardDbContext>());
+
+        services.AddScoped<IUserIdentityService, UserIdentityService>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<StewardDbContext>(
