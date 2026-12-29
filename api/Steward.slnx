@@ -5,4 +5,8 @@
     <Project Path="src/Steward.Domain/Steward.Domain.csproj" />
     <Project Path="src/Steward.Infrastructure/Steward.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Steward.Application.Tests/Steward.Application.Tests.csproj" />
+    <Project Path="tests/Steward.Domain.Tests/Steward.Domain.Tests.csproj" />
+  </Folder>
 </Solution>
