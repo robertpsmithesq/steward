@@ -17,7 +17,8 @@ public sealed class UserService(
         var user = new User(email, displayName);
 
         var existingUser = await userRepository.GetByEmailAsync(
-            user.Email, cancellationToken);
+            user.Email ?? throw new InvalidOperationException("Email is required."),
+            cancellationToken);
 
         if (existingUser is not null)
         {
@@ -46,7 +47,7 @@ public sealed class UserService(
     {
         return new UserDto(
             user.Id,
-            user.Email,
+            user.Email ?? throw new InvalidOperationException("Email is required."),
             user.DisplayName,
             user.CreatedAt);
     }

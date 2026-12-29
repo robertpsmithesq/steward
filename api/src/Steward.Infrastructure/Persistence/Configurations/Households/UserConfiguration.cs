@@ -32,5 +32,21 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasIndex(user => user.Email)
             .IsUnique();
+
+        builder.Property(user => user.UserName)
+            .HasColumnName("user_name")
+            .HasMaxLength(254)
+            .IsRequired();
+
+        builder.Property(user => user.NormalizedUserName)
+            .HasColumnName("normalized_user_name")
+            .HasMaxLength(254);
+
+        builder.Property(user => user.NormalizedEmail)
+            .HasColumnName("normalized_email")
+            .HasMaxLength(254);
+
+        builder.HasIndex(user => user.NormalizedEmail)
+            .IsUnique();
     }
 }

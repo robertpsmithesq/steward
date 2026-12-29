@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Steward.Application.Common.Interfaces;
 using Steward.Domain.Households;
@@ -6,10 +7,8 @@ namespace Steward.Infrastructure.Persistence;
 
 public sealed class StewardDbContext(
     DbContextOptions<StewardDbContext> options)
-    : DbContext(options), IUnitOfWork
+    : IdentityUserContext<User, Guid>(options), IUnitOfWork
 {
-    public DbSet<User> Users => Set<User>();
-
     public DbSet<Household> Households => Set<Household>();
 
     public DbSet<HouseholdMember> HouseholdMembers =>

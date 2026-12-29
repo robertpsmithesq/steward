@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Steward.Application.Common.Interfaces;
 using Steward.Application.Households.Interfaces;
+using Steward.Domain.Households;
 using Steward.Infrastructure.Persistence;
 using Steward.Infrastructure.Persistence.Repositories.Households;
 
@@ -15,6 +16,12 @@ public static class DependencyInjection
     {
         services.AddDbContext<StewardDbContext>(options =>
             options.UseNpgsql(connectionString));
+
+        services.AddIdentityCore<User>(options =>
+        {
+            options.User.RequireUniqueEmail = true;
+        })
+        .AddEntityFrameworkStores<StewardDbContext>();
 
         services.AddScoped<IHouseholdRepository, HouseholdRepository>();
         services.AddScoped<IUserRepository, UserRepository>();

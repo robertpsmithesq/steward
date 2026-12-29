@@ -41,16 +41,17 @@ public sealed class UserServiceTests
     [Fact]
     public async Task CreateAsync_ExistingEmail_RejectsCreation()
     {
-        var existingUser = new User("sam@example.com", "Sam");
+        const string email = "sam@example.com";
+        var existingUser = new User(email, "Sam");
 
         _userRepository.GetByEmailAsync(
-            existingUser.Email,
+            email,
             Arg.Any<CancellationToken>())
             .Returns(existingUser);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _service.CreateAsync(
-                existingUser.Email, "Another User",
+                email, "Another User",
                 TestContext.Current.CancellationToken));
 
         _userRepository.DidNotReceive().Add(Arg.Any<User>());
