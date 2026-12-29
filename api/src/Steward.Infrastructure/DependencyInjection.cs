@@ -13,6 +13,11 @@ public static class DependencyInjection
         services.AddDbContext<StewardDbContext>(options =>
             options.UseNpgsql(connectionString));
 
+        services.AddHealthChecks()
+            .AddDbContextCheck<StewardDbContext>(
+                name: "postgresql",
+                tags: ["ready"]);
+
         return services;
     }
 }

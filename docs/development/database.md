@@ -19,11 +19,13 @@ From `api/`, configure the local connection string if it has not already been se
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
-    "Host=localhost;Port=5432;Database=steward;Username=steward;Password=steward_local" \
+    "Host=localhost;Port=5433;Database=steward;Username=steward;Password=steward_local" \
     --project src/Steward.Api
 ```
 
 These credentials are for local development only. Never commit production credentials.
+
+Port 5433 is used to avoid interfering with other postgres instances running on the machine.
 
 ## Migration conventions
 
