@@ -17,4 +17,10 @@ public sealed class User
         DisplayName = displayName.Trim();
         CreatedAt = DateTimeOffset.UtcNow;
     }
+
+    private User()
+    {
+        Email = null!;
+        DisplayName = null!;
+    }
 }

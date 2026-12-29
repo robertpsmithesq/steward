@@ -26,6 +26,11 @@ public sealed class Household
             HouseholdRole.Owner));
     }
 
+    private Household()
+    {
+        Name = null!;
+    }
+
     public void Rename(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

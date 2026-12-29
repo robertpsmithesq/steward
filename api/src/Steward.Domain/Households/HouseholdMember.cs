@@ -28,6 +28,10 @@ public sealed class HouseholdMember
         CreatedAt = DateTimeOffset.UtcNow;
     }
 
+    private HouseholdMember()
+    {
+    }
+
     internal void ChangeRole(HouseholdRole role)
     {
         if (!Enum.IsDefined(role))
