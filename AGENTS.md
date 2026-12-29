@@ -1,47 +1,33 @@
-# Steward — Agent Instructions
+# Agent instructions — Steward
 
-## Scope
+## Start here
 
-Follow the approved domain designs and ARCHITECTURE.md. Implement only the requested scope.
-Distinguish existing functionality from planned functionality. Ask before changing architectural
-boundaries, adding external dependencies, or introducing significant new patterns.
+- Read `ARCHITECTURE.md` before making architectural or cross-domain changes. Consult relevant existing domain specifications before implementing business behavior; locate them in `docs/domains/` or as directed by the maintainer. If a required specification is missing, do not invent domain rules.
+- Inspect relevant source files, tests and Git history (`git log`, `git show`) before changing behavior. Read ADRs when a task touches their decisions, not indiscriminately. Use relevant skills from `.agents/skills/` when available.
+- Work within the requested scope. The target architecture includes future components; their presence in documentation is not authorization to implement them.
 
-## Architecture
+## Non-negotiable boundaries
 
-- Maintain a modular monolith, organized by business domain within architectural layers.
-- Domain owns entities, value objects, business rules and invariants; it depends on no other project.
-- Application owns use cases, orchestration and application-level abstractions.
-- Infrastructure implements persistence and external integrations.
-- API owns HTTP concerns and dependency injection composition, not business rules.
-- Keep cross-domain orchestration above individual domains. Do not reach into another domain's
-  implementation internals or introduce circular dependencies.
-- Keep accounting authoritative for financial activity. Do not bypass journal invariants or create
-  competing sources of financial truth.
-- Use one EF Core DbContext and one PostgreSQL schema when persistence is introduced.
-- Enforce household isolation and authorization at appropriate boundaries when implemented.
+- One domain-first .NET API application across four architectural layer projects; all authoritative business logic and persistence live there. MCP/web use its HTTP API only.
+- Domains own their models, repositories and business rules. No access to another domain's internals, no reciprocal domain-service dependencies. Coordinate cross-domain operations in Application using explicit service contracts.
+- Repositories own EF queries and do not expose `IQueryable` or commit changes. Domain models and domain behavior own business invariants; application services orchestrate use cases. Workflows coordinate services and transaction boundaries, not custom queries. Controllers own HTTP concerns, not business rules. Use explicit DTOs and Fluent EF configurations.
+- Preserve accounting invariants, financial precision, domain lifecycle rules and tenant boundaries. Do not mutate posted accounting data contrary to its reversal rules. Treat the domain specifications as authoritative.
+- Resolve actor and authorized household before tenant-scoped operations. Never trust a client-supplied household ID without authorization, bypass tenant filters casually, or permit a cross-household relationship. Validate writes as well as reads. System administrator is not blanket access to household data.
+- Do not add dependencies, frameworks, abstractions or infrastructure merely for consistency with an architectural pattern. Prefer simple existing patterns. Significant departures require maintainer agreement and an ADR.
 
-## Development
+## Implementation conventions
 
-- Prefer straightforward code over speculative abstractions and premature optimization.
-- Follow .editorconfig and shared build settings; use a 120-character line-length convention.
-- Manage NuGet versions in api/Directory.Packages.props and CLI tools through the local manifest.
-- Do not suppress warnings or weaken analyzers merely to make a build pass.
-- Keep secrets, credentials and personal financial data out of source control, tests and logs.
-- Use focused changes and conventional commit messages; do not commit or push unless requested.
-- Write unit tests for new domain behavior and application orchestration where relevant.
-- Update ARCHITECTURE.md when implemented architecture changes; record significant decisions
-  in docs/adrs/. Keep procedural workflows in .agents/skills/ when established.
+- Follow the four-layer dependency structure in `ARCHITECTURE.md` and organize by business domain within layers. Use built-in dependency injection and explicit registrations. Create interfaces where they define a useful contract, not for every class. Use `decimal` for financial amounts, UTC system timestamps and the hybrid ID convention in `ARCHITECTURE.md`.
+- Use file-scoped namespaces, nullable reference types, explicit mapping, async I/O and cancellation tokens. Keep lines near or below 120 characters. Follow `.editorconfig` and established code style; don't reformat unrelated code.
+- Keep migrations explicit and reviewed. Inspect generated changes and test migrations against isolated local PostgreSQL. Never run production migrations, reset databases, alter cloud resources or deploy without explicit authorization.
+- Keep real secrets out of source, examples, logs, commits and output. Disposable local-only Compose credentials are permitted. Do not log financial payloads or credentials. Use synthetic fixtures. Preserve audit attribution for humans, agents and automated actors.
+- Use documented scripts/Compose commands when available. Use the pinned host .NET SDK and local tool manifest; PostgreSQL runs in Compose. Before concurrent database worktrees, establish isolated Compose project names, database volumes, ports and configuration. Do not stop or delete another worktree's resources.
 
-## Verification
+## Verification and workflow
 
-For API changes, run from api/:
+- Add or update focused unit tests for changed business rules, and integration tests where behavior depends on PostgreSQL, security, HTTP or transaction atomicity. Prioritize financial correctness and cross-household isolation; no arbitrary coverage quota.
+- Run the relevant formatting, build and test checks from `api/`: `dotnet tool restore`, `dotnet restore`, `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`. Manage exact NuGet versions centrally; do not disable security auditing or weaken analyzers merely to pass checks. Use repository scripts once available. Report any unrun or failed checks and why; never imply they passed if they did not run.
+- Work on short-lived branches/worktrees targeting `main`. Do not commit, push, force-push, discard unrelated changes or merge/deploy without explicit permission. Use meaningful Conventional Commits (`feat(accounting): ...`, `fix(identity): ...`); explain non-obvious decisions in the commit body.
+- Update `ARCHITECTURE.md` or an ADR only for meaningful architectural changes; update domain documentation only when business definitions/invariants change. Do not duplicate code or routine changes in Markdown. Add a reusable skill when a repeatable procedure warrants it, not by default.
 
-```sh
-dotnet tool restore
-dotnet restore
-dotnet format --verify-no-changes
-dotnet build
-dotnet test
-```
-
-Report failed or skipped checks and any remaining limitations. Do not claim unverified success.
+When done, summarize the change, validation actually performed, and any limitations or unresolved decisions. Ask for clarification only when a missing business/security decision makes safe implementation impossible; otherwise make the smallest reasonable change and disclose assumptions.
