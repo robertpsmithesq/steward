@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Steward.Application.Common.Interfaces;
+using Steward.Application.Households.Interfaces;
 using Steward.Infrastructure.Persistence;
+using Steward.Infrastructure.Persistence.Repositories.Households;
 
 namespace Steward.Infrastructure;
 
@@ -12,6 +15,12 @@ public static class DependencyInjection
     {
         services.AddDbContext<StewardDbContext>(options =>
             options.UseNpgsql(connectionString));
+
+        services.AddScoped<IHouseholdRepository, HouseholdRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+
+        services.AddScoped<IUnitOfWork>(provider =>
+            provider.GetRequiredService<StewardDbContext>());
 
         services.AddHealthChecks()
             .AddDbContextCheck<StewardDbContext>(
