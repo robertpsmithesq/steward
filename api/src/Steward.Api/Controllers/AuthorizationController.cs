@@ -96,6 +96,58 @@ public sealed class AuthorizationController(
             OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
+    [HttpPost("~/connect/token")]
+    [IgnoreAntiforgeryToken]
+    [Produces("application/json")]
+    public async Task<IActionResult> Exchange()
+    {
+        var request = HttpContext.GetOpenIddictServerRequest()
+            ?? throw new InvalidOperationException(
+                "The token request could not be retrieved.");
+
+        if (!request.IsAuthorizationCodeGrantType() &&
+            !request.IsRefreshTokenGrantType())
+        {
+            return OAuthError(
+                Errors.UnsupportedGrantType,
+                "The specified grant type is not supported.");
+        }
+
+        var result = await HttpContext.AuthenticateAsync(
+            OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+
+        if (!result.Succeeded || result.Principal is null)
+        {
+            return OAuthError(
+                Errors.InvalidGrant,
+                "The supplied token is no longer valid.");
+        }
+
+        var subject = result.Principal.GetClaim(Claims.Subject);
+
+        if (!Guid.TryParse(subject, out var userId))
+        {
+            return OAuthError(
+                Errors.InvalidGrant,
+                "The supplied token is no longer valid.");
+        }
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        if (user is null ||
+            !await signInManager.CanSignInAsync(user) ||
+            await userManager.IsLockedOutAsync(user))
+        {
+            return OAuthError(
+                Errors.InvalidGrant,
+                "The user is no longer permitted to authenticate.");
+        }
+
+        return SignIn(
+            result.Principal,
+            OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
     private IActionResult OAuthError(
         string error,
         string description)
