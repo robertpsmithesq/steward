@@ -38,6 +38,9 @@ if (app.Environment.IsDevelopment())
 {
     await DevelopmentClientSeeder.SeedAsync(app.Services);
 
+    await DevelopmentUserSeeder.SeedAsync(
+        app.Services, app.Configuration);
+
     app.MapOpenApi();
 
     app.MapScalarApiReference(options => options
