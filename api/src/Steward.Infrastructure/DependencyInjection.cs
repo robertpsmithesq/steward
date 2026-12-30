@@ -31,6 +31,11 @@ public static class DependencyInjection
         services.AddIdentityCore<User>(options =>
         {
             options.User.RequireUniqueEmail = true;
+
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan =
+                TimeSpan.FromMinutes(15);
         })
         .AddEntityFrameworkStores<StewardDbContext>();
 

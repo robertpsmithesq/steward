@@ -1,0 +1,42 @@
+@page "/account/login"
+@model Steward.Api.Pages.Account.LoginModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+    <title>Sign in - Steward</title>
+</head>
+<body>
+    <main>
+        <h1>Steward</h1>
+        <h2>Sign in</h2>
+
+        <form method="post">
+            <input asp-for="ReturnUrl" type="hidden" />
+
+            <div asp-validation-summary="All"></div>
+
+            <div>
+                <label asp-for="Input.Email"></label>
+                <input asp-for="Input.Email"
+                       autocomplete="username" />
+            </div>
+
+            <div>
+                <label asp-for="Input.Password"></label>
+                <input asp-for="Input.Password"
+                       autocomplete="current-password" />
+            </div>
+
+            <button type="submit">Sign in</button>
+        </form>
+    </main>
+</body>
+</html>

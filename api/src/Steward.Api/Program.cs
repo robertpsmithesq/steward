@@ -17,6 +17,7 @@ var connectionString = builder.Configuration
 builder.Services.AddInfrastructure(connectionString);
 
 builder.Services.AddControllers();
+builder.Services.AddRazorPages();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<OAuthSecuritySchemeTransformer>();
@@ -55,6 +56,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapRazorPages();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     Predicate = _ => false

@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Identity;
 using OpenIddict.Validation.AspNetCore;
+using Steward.Domain.Households;
 
 namespace Steward.Api.Authentication;
 
@@ -8,8 +10,26 @@ public static class AuthenticationExtensions
         this IServiceCollection services,
         IWebHostEnvironment environment)
     {
+        new IdentityBuilder(typeof(User), services)
+            .AddSignInManager();
+
         services.AddAuthentication(
-            OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+            OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
+            .AddIdentityCookies();
+
+        services.ConfigureApplicationCookie(options =>
+        {
+            options.Cookie.Name = "__Host-Steward.Identity";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.Cookie.Path = "/";
+
+            options.LoginPath = "/account/login";
+
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+            options.SlidingExpiration = false;
+        });
 
         services.AddAuthorization();
 
