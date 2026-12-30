@@ -16,7 +16,17 @@ public static class DependencyInjection
         string connectionString)
     {
         services.AddDbContext<StewardDbContext>(options =>
-            options.UseNpgsql(connectionString));
+        {
+            options.UseNpgsql(connectionString);
+            options.UseOpenIddict();
+        });
+
+        services.AddOpenIddict()
+            .AddCore(options =>
+            {
+                options.UseEntityFrameworkCore()
+                    .UseDbContext<StewardDbContext>();
+            });
 
         services.AddIdentityCore<User>(options =>
         {
