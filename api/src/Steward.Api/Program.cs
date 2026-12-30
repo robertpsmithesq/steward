@@ -21,6 +21,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<OAuthSecuritySchemeTransformer>();
+    options.AddOperationTransformer<AuthorizationOperationTransformer>();
 });
 builder.Services.AddProblemDetails();
 

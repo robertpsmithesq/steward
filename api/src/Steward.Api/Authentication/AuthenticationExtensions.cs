@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
+using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 using Steward.Domain.Households;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Steward.Api.Authentication;
 
@@ -31,7 +33,25 @@ public static class AuthenticationExtensions
             options.SlidingExpiration = false;
         });
 
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AuthorizationPolicies.StewardApi, policy =>
+            {
+                policy.AddAuthenticationSchemes(
+                    OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
+                policy.RequireAuthenticatedUser();
+
+                policy.RequireAssertion(context =>
+                    context.User.HasScope("steward_api"));
+
+                policy.RequireAssertion(context =>
+                    Guid.TryParse(
+                        context.User.GetClaim(Claims.Subject),
+                        out var userId) &&
+                    userId != Guid.Empty);
+            });
+        });
 
         services.AddOpenIddict()
             .AddServer(options =>
@@ -67,6 +87,8 @@ public static class AuthenticationExtensions
             {
                 options.UseLocalServer();
                 options.UseAspNetCore();
+
+                options.AddAudiences("steward_api");
             });
 
         return services;
