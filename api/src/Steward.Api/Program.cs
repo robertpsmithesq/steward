@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 using Steward.Api.Authentication;
+using Steward.Api.OpenApi;
 using Steward.Application;
 using Steward.Infrastructure;
 
@@ -16,7 +17,10 @@ var connectionString = builder.Configuration
 builder.Services.AddInfrastructure(connectionString);
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<OAuthSecuritySchemeTransformer>();
+});
 builder.Services.AddProblemDetails();
 
 builder.Services.AddStewardAuthentication(builder.Environment);
@@ -31,8 +35,23 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
+    await DevelopmentClientSeeder.SeedAsync(app.Services);
+
     app.MapOpenApi();
-    app.MapScalarApiReference();
+
+    app.MapScalarApiReference(options => options
+        .AddPreferredSecuritySchemes("OAuth2")
+        .AddAuthorizationCodeFlow("OAuth2", flow =>
+        {
+            flow.ClientId = "steward-dev";
+            flow.Pkce = Pkce.Sha256;
+            flow.SelectedScopes =
+            [
+                "openid",
+                "offline_access",
+                "steward_api"
+            ];
+        }));
 }
 
 app.MapControllers();
