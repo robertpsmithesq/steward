@@ -21,6 +21,14 @@ RUN dotnet publish src/Steward.Api/Steward.Api.csproj \
     --output /app/publish \
     /p:UseAppHost=false
 
+RUN dotnet tool restore
+
+RUN dotnet ef migrations bundle \
+    --project src/Steward.Infrastructure \
+    --startup-project src/Steward.Api \
+    --configuration Release \
+    --output /app/publish/steward-migrate
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 
 WORKDIR /app
