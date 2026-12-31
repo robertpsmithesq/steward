@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Steward.Application.Common.Exceptions;
 using Steward.Application.Common.Interfaces;
 using Steward.Domain.Households;
 
@@ -20,5 +21,20 @@ public sealed class StewardDbContext(
 
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(StewardDbContext).Assembly);
+    }
+
+    async Task<int> IUnitOfWork.SaveChangesAsync(
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyException(
+                "The persisted data was modified by another operation.",
+                exception);
+        }
     }
 }
