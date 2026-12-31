@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Identity;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
@@ -10,7 +11,8 @@ public static class AuthenticationExtensions
 {
     public static IServiceCollection AddStewardAuthentication(
         this IServiceCollection services,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment,
+        IConfiguration configuration)
     {
         new IdentityBuilder(typeof(User), services)
             .AddSignInManager();
@@ -80,8 +82,28 @@ public static class AuthenticationExtensions
                 }
                 else
                 {
-                    throw new InvalidOperationException(
-                        "Production authentication certificates must be configured.");
+                    var signingCertificate = ProductionCertificateLoader.Load(
+                        configuration,
+                        "Authentication:Signing",
+                        X509KeyUsageFlags.DigitalSignature);
+
+                    var encryptionCertificate = ProductionCertificateLoader.Load(
+                        configuration,
+                        "Authentication:Encryption",
+                        X509KeyUsageFlags.KeyEncipherment);
+
+                    if (signingCertificate.Thumbprint ==
+                        encryptionCertificate.Thumbprint)
+                    {
+                        signingCertificate.Dispose();
+                        encryptionCertificate.Dispose();
+
+                        throw new InvalidOperationException(
+                            "Signing and encryption certificates must be distinct.");
+                    }
+
+                    options.AddSigningCertificate(signingCertificate);
+                    options.AddEncryptionCertificate(encryptionCertificate);
                 }
 
                 options.UseAspNetCore()

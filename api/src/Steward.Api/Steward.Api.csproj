@@ -2,6 +2,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Steward.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Steward.Application\Steward.Application.csproj" />
     <ProjectReference Include="..\Steward.Infrastructure\Steward.Infrastructure.csproj" />
   </ItemGroup>
