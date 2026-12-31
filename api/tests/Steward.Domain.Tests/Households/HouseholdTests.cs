@@ -230,4 +230,119 @@ public sealed class HouseholdTests
             member.UserId == userId &&
             member.Role == HouseholdRole.Member);
     }
+
+    [Fact]
+    public void Constructor_NewHousehold_InitializesVersion()
+    {
+        var household = new Household("Personal", Guid.CreateVersion7());
+
+        Assert.Equal(1L, household.Version);
+    }
+
+    [Fact]
+    public void Rename_ValidName_IncrementsVersion()
+    {
+        var household = new Household("Personal", Guid.CreateVersion7());
+        var originalVersion = household.Version;
+
+        household.Rename("Family");
+
+        Assert.Equal(originalVersion + 1, household.Version);
+    }
+
+    [Fact]
+    public void AddMember_NewMember_IncrementsVersion()
+    {
+        var household = new Household("Personal", Guid.CreateVersion7());
+        var originalVersion = household.Version;
+
+        household.AddMember(
+            Guid.CreateVersion7(),
+            HouseholdRole.Member);
+
+        Assert.Equal(originalVersion + 1, household.Version);
+    }
+
+    [Fact]
+    public void RemoveMember_ExistingMember_IncrementsVersion()
+    {
+        var household = new Household("Personal", Guid.CreateVersion7());
+        var memberId = Guid.CreateVersion7();
+
+        household.AddMember(memberId, HouseholdRole.Member);
+
+        var originalVersion = household.Version;
+
+        household.RemoveMember(memberId);
+
+        Assert.Equal(originalVersion + 1, household.Version);
+    }
+
+    [Fact]
+    public void ChangeMemberRole_ValidChange_IncrementsVersion()
+    {
+        var household = new Household("Personal", Guid.CreateVersion7());
+        var memberId = Guid.CreateVersion7();
+
+        household.AddMember(memberId, HouseholdRole.Member);
+
+        var originalVersion = household.Version;
+
+        household.ChangeMemberRole(memberId, HouseholdRole.Owner);
+
+        Assert.Equal(originalVersion + 1, household.Version);
+    }
+
+    [Fact]
+    public void RemoveMember_LastOwner_DoesNotIncrementVersion()
+    {
+        var ownerId = Guid.CreateVersion7();
+        var household = new Household("Personal", ownerId);
+        var originalVersion = household.Version;
+
+        Assert.Throws<InvalidOperationException>(
+            () => household.RemoveMember(ownerId));
+
+        Assert.Equal(originalVersion, household.Version);
+    }
+
+    [Fact]
+    public void ChangeMemberRole_LastOwner_DoesNotIncrementVersion()
+    {
+        var ownerId = Guid.CreateVersion7();
+        var household = new Household("Personal", ownerId);
+        var originalVersion = household.Version;
+
+        Assert.Throws<InvalidOperationException>(
+            () => household.ChangeMemberRole(
+                ownerId, HouseholdRole.Member));
+
+        Assert.Equal(originalVersion, household.Version);
+    }
+
+    [Fact]
+    public void AddMember_DuplicateMember_DoesNotIncrementVersion()
+    {
+        var ownerId = Guid.CreateVersion7();
+        var household = new Household("Personal", ownerId);
+        var originalVersion = household.Version;
+
+        Assert.Throws<InvalidOperationException>(
+            () => household.AddMember(
+                ownerId, HouseholdRole.Member));
+
+        Assert.Equal(originalVersion, household.Version);
+    }
+
+    [Fact]
+    public void Rename_InvalidName_DoesNotIncrementVersion()
+    {
+        var household = new Household("Personal", Guid.CreateVersion7());
+        var originalVersion = household.Version;
+
+        Assert.Throws<ArgumentException>(
+            () => household.Rename("   "));
+
+        Assert.Equal(originalVersion, household.Version);
+    }
 }

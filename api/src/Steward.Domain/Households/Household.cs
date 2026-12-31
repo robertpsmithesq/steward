@@ -2,24 +2,26 @@ namespace Steward.Domain.Households;
 
 public sealed class Household
 {
-    private readonly List<HouseholdMember> _members = [];
     public const int MaxNameLength = 200;
+
+    private readonly List<HouseholdMember> _members = [];
 
     public Guid Id { get; private set; }
     public string Name { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    public long Version { get; private set; }
 
     public IReadOnlyCollection<HouseholdMember> Members =>
         _members.AsReadOnly();
 
     public Household(string name, Guid ownerUserId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfEqual(ownerUserId, Guid.Empty);
 
         Id = Guid.CreateVersion7();
-        Name = name.Trim();
+        Name = ValidateName(name);
         CreatedAt = DateTimeOffset.UtcNow;
+        Version = 1;
 
         _members.Add(new HouseholdMember(
             Id,
@@ -27,16 +29,17 @@ public sealed class Household
             HouseholdRole.Owner));
     }
 
-    private Household(string name)
+    // Required for EF Core materialization.
+    private Household()
     {
-        Name = ValidateName(name);
+        Name = null!;
     }
 
     public void Rename(string name)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
         Name = ValidateName(name);
+
+        IncrementVersion();
     }
 
     public void AddMember(Guid userId, HouseholdRole role)
@@ -44,10 +47,12 @@ public sealed class Household
         if (_members.Any(member => member.UserId == userId))
         {
             throw new InvalidOperationException(
-                "The user is already a member of this household.");
+                "The user is already a household member.");
         }
 
         _members.Add(new HouseholdMember(Id, userId, role));
+
+        IncrementVersion();
     }
 
     public void RemoveMember(Guid userId)
@@ -57,6 +62,8 @@ public sealed class Household
         EnsureOwnerCanBeRemoved(member);
 
         _members.Remove(member);
+
+        IncrementVersion();
     }
 
     public void ChangeMemberRole(Guid userId, HouseholdRole role)
@@ -69,6 +76,8 @@ public sealed class Household
         }
 
         member.ChangeRole(role);
+
+        IncrementVersion();
     }
 
     private HouseholdMember GetMember(Guid userId)
@@ -102,5 +111,10 @@ public sealed class Household
         }
 
         return normalizedName;
+    }
+
+    private void IncrementVersion()
+    {
+        Version++;
     }
 }

@@ -26,6 +26,12 @@ internal sealed class HouseholdConfiguration
             .HasColumnName("created_at")
             .IsRequired();
 
+        builder.Property(household => household.Version)
+            .HasColumnName("version")
+            .IsConcurrencyToken()
+            .ValueGeneratedNever()
+            .IsRequired();
+
         builder.HasMany(household => household.Members)
             .WithOne()
             .HasForeignKey(member => member.HouseholdId)
