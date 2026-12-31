@@ -25,7 +25,9 @@ builder.Services.AddOpenApi(options =>
 });
 builder.Services.AddProblemDetails();
 
-builder.Services.AddStewardAuthentication(builder.Environment);
+builder.Services.AddStewardAuthentication(
+    builder.Environment,
+    builder.Configuration);
 
 var app = builder.Build();
 
