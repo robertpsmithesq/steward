@@ -5,6 +5,10 @@
 
 # dotenv files
 .env
+.env.*
+!.env.example
+
+.certs/
 
 # User-specific files
 *.rsuser

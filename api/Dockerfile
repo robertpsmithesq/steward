@@ -26,8 +26,16 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 EXPOSE 8080
+EXPOSE 8443
 
 COPY --from=build /app/publish .
+
+RUN mkdir -p \
+        /home/app/.dotnet/corefx/cryptography/x509stores \
+        /home/app/.aspnet/DataProtection-Keys \
+    && chown -R "$APP_UID:$APP_UID" \
+        /home/app/.dotnet \
+        /home/app/.aspnet
 
 USER $APP_UID
 

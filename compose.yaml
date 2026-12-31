@@ -25,11 +25,27 @@ services:
 
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+
       ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_HTTPS_PORTS: "8443"
+
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /https/steward.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: "${STEWARD_HTTPS_CERTIFICATE_PASSWORD:-}"
+
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=steward;Username=steward;Password=steward_local"
+
+      DevelopmentUser__Email: "${STEWARD_DEVELOPMENT_USER_EMAIL:-}"
+      DevelopmentUser__DisplayName: "${STEWARD_DEVELOPMENT_USER_DISPLAY_NAME:-}"
+      DevelopmentUser__Password: "${STEWARD_DEVELOPMENT_USER_PASSWORD:-}"
 
     ports:
       - "127.0.0.1:5136:8080"
+      - "127.0.0.1:7042:8443"
+
+    volumes:
+      - ./.certs/steward.pfx:/https/steward.pfx:ro
+      - api_certificates:/home/app/.dotnet/corefx/cryptography/x509stores
+      - api_data_protection:/home/app/.aspnet/DataProtection-Keys
 
     depends_on:
       postgres:
@@ -37,3 +53,5 @@ services:
 
 volumes:
   postgres_data:
+  api_certificates:
+  api_data_protection:
