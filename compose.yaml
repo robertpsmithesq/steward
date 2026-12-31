@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: steward
       POSTGRES_PASSWORD: steward_local
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${STEWARD_POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -38,9 +38,11 @@ services:
       DevelopmentUser__DisplayName: "${STEWARD_DEVELOPMENT_USER_DISPLAY_NAME:-}"
       DevelopmentUser__Password: "${STEWARD_DEVELOPMENT_USER_PASSWORD:-}"
 
+      DevelopmentOAuth__RedirectUri: "https://localhost:${STEWARD_HTTPS_PORT:-7042}/scalar/v1"
+
     ports:
-      - "127.0.0.1:5136:8080"
-      - "127.0.0.1:7042:8443"
+      - "127.0.0.1:${STEWARD_HTTP_PORT:-5136}:8080"
+      - "127.0.0.1:${STEWARD_HTTPS_PORT:-7042}:8443"
 
     volumes:
       - ./.certs/steward.pfx:/https/steward.pfx:ro

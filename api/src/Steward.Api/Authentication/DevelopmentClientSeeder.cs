@@ -24,6 +24,12 @@ internal static class DevelopmentClientSeeder
             return;
         }
 
+        var configuration = scope.ServiceProvider
+            .GetRequiredService<IConfiguration>();
+
+        var redirectUri = configuration["DevelopmentOAuth:RedirectUri"]
+            ?? "https://localhost:7042/scalar/v1";
+
         var descriptor = new OpenIddictApplicationDescriptor
         {
             ClientId = clientId,
@@ -33,7 +39,7 @@ internal static class DevelopmentClientSeeder
 
             RedirectUris =
             {
-                new Uri("https://localhost:7042/scalar/v1")
+                new Uri(redirectUri)
             },
 
             Permissions =
