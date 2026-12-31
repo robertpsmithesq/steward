@@ -68,7 +68,8 @@ public static class AuthenticationExtensions
                 options.SetAccessTokenLifetime(TimeSpan.FromMinutes(15));
                 options.SetRefreshTokenLifetime(TimeSpan.FromDays(7));
 
-                if (environment.IsDevelopment())
+                if (environment.IsDevelopment() ||
+                    environment.IsEnvironment("Testing"))
                 {
                     options.AddDevelopmentEncryptionCertificate();
                     options.AddDevelopmentSigningCertificate();
