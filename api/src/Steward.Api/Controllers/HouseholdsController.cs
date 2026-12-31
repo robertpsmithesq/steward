@@ -84,6 +84,7 @@ public sealed class HouseholdsController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<HouseholdDto>> Rename(
         Guid id,
         RenameHouseholdRequest request,
@@ -101,5 +102,110 @@ public sealed class HouseholdsController(
         }
 
         return Ok(result.Value);
+    }
+
+    [HttpGet("{id:guid}/members")]
+    [ProducesResponseType<IReadOnlyList<HouseholdMemberDto>>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<HouseholdMemberDto>>> GetMembers(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var result = await householdService.GetMembersAsync(
+            id,
+            User.GetRequiredUserId(),
+            cancellationToken);
+
+        if (result.Error is { } error)
+        {
+            return error.ToProblem();
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("{id:guid}/members")]
+    [ProducesResponseType<HouseholdMemberDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<HouseholdMemberDto>> AddMember(
+        Guid id,
+        AddHouseholdMemberRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await householdService.AddMemberAsync(
+            id,
+            User.GetRequiredUserId(),
+            request.UserId,
+            request.Role,
+            cancellationToken);
+
+        if (result.Error is { } error)
+        {
+            return error.ToProblem();
+        }
+
+        return StatusCode(
+            StatusCodes.Status201Created,
+            result.Value);
+    }
+
+    [HttpPatch("{id:guid}/members/{userId:guid}")]
+    [ProducesResponseType<HouseholdMemberDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<HouseholdMemberDto>> ChangeMemberRole(
+        Guid id,
+        Guid userId,
+        ChangeHouseholdMemberRoleRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await householdService.ChangeMemberRoleAsync(
+            id,
+            User.GetRequiredUserId(),
+            userId,
+            request.Role,
+            cancellationToken);
+
+        if (result.Error is { } error)
+        {
+            return error.ToProblem();
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpDelete("{id:guid}/members/{userId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RemoveMember(
+        Guid id,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var result = await householdService.RemoveMemberAsync(
+            id,
+            User.GetRequiredUserId(),
+            userId,
+            cancellationToken);
+
+        if (result.Error is { } error)
+        {
+            return error.ToProblem();
+        }
+
+        return NoContent();
     }
 }
