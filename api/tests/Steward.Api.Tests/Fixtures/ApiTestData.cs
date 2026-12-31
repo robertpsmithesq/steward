@@ -8,7 +8,8 @@ namespace Steward.Api.Tests.Fixtures;
 public sealed class ApiTestData(ApiFixture fixture)
 {
     public async Task<User> CreateUserAsync(
-        string displayName = "Integration Test User")
+        string displayName = "Integration Test User",
+        string password = "IntegrationTest123!")
     {
         await using var scope = fixture.CreateScope();
 
@@ -21,7 +22,7 @@ public sealed class ApiTestData(ApiFixture fixture)
 
         var errors = await identityService.CreateAsync(
             user,
-            "IntegrationTest123!",
+            password,
             TestContext.Current.CancellationToken);
 
         Assert.Empty(errors);

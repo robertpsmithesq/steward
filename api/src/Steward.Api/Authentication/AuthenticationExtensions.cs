@@ -68,8 +68,12 @@ public static class AuthenticationExtensions
                 options.SetAccessTokenLifetime(TimeSpan.FromMinutes(15));
                 options.SetRefreshTokenLifetime(TimeSpan.FromDays(7));
 
-                if (environment.IsDevelopment() ||
-                    environment.IsEnvironment("Testing"))
+                if (environment.IsEnvironment("Testing"))
+                {
+                    options.AddEphemeralEncryptionKey();
+                    options.AddEphemeralSigningKey();
+                }
+                else if (environment.IsDevelopment())
                 {
                     options.AddDevelopmentEncryptionCertificate();
                     options.AddDevelopmentSigningCertificate();
@@ -77,7 +81,7 @@ public static class AuthenticationExtensions
                 else
                 {
                     throw new InvalidOperationException(
-                        "Production authentication certificates are not configured.");
+                        "Production authentication certificates must be configured.");
                 }
 
                 options.UseAspNetCore()

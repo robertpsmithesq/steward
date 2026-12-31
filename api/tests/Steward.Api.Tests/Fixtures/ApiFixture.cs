@@ -84,14 +84,14 @@ public sealed class ApiFixture : IAsyncLifetime
         });
     }
 
-    public HttpClient CreateClient()
+    public HttpClient CreateClient(bool handleCookies = false)
     {
         return _factory.CreateClient(
             new WebApplicationFactoryClientOptions
             {
                 BaseAddress = new Uri("https://localhost"),
                 AllowAutoRedirect = false,
-                HandleCookies = false
+                HandleCookies = handleCookies
             });
     }
 
