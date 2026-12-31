@@ -1,6 +1,11 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Steward.Api.Authentication;
+using Steward.Api.Tests.Authentication;
 using Steward.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
@@ -16,6 +21,8 @@ public sealed class ApiFixture : IAsyncLifetime
             .Build();
 
     private StewardApiFactory _factory = null!;
+
+    private WebApplicationFactory<Program> _authenticatedFactory = null!;
 
     public async ValueTask InitializeAsync()
     {
@@ -46,6 +53,35 @@ public sealed class ApiFixture : IAsyncLifetime
 
         await context.Database.MigrateAsync(
             TestContext.Current.CancellationToken);
+
+        _authenticatedFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddAuthentication()
+                    .AddScheme<
+                        AuthenticationSchemeOptions,
+                        TestAuthenticationHandler>(
+                        TestAuthenticationHandler.SchemeName,
+                        _ => { });
+
+                services.PostConfigure<AuthorizationOptions>(options =>
+                {
+                    var originalPolicy = options.GetPolicy(
+                        AuthorizationPolicies.StewardApi)
+                        ?? throw new InvalidOperationException(
+                            "The Steward API authorization policy was not found.");
+
+                    var testPolicy = new AuthorizationPolicy(
+                        originalPolicy.Requirements,
+                        [TestAuthenticationHandler.SchemeName]);
+
+                    options.AddPolicy(
+                        AuthorizationPolicies.StewardApi,
+                        testPolicy);
+                });
+            });
+        });
     }
 
     public HttpClient CreateClient()
@@ -68,14 +104,47 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         try
         {
-            if (_factory is not null)
+            if (_authenticatedFactory is not null)
             {
-                await _factory.DisposeAsync();
+                await _authenticatedFactory.DisposeAsync();
             }
         }
         finally
         {
-            await _container.DisposeAsync();
+            try
+            {
+                if (_factory is not null)
+                {
+                    await _factory.DisposeAsync();
+                }
+            }
+            finally
+            {
+                await _container.DisposeAsync();
+            }
         }
+    }
+
+    public HttpClient CreateAuthenticatedClient(
+        Guid userId,
+        string scope = "steward_api")
+    {
+        var client = _authenticatedFactory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+                HandleCookies = false
+            });
+
+        client.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.UserIdHeader,
+            userId.ToString());
+
+        client.DefaultRequestHeaders.Add(
+            TestAuthenticationHandler.ScopeHeader,
+            scope);
+
+        return client;
     }
 }
