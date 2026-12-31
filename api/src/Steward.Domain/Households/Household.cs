@@ -3,6 +3,7 @@ namespace Steward.Domain.Households;
 public sealed class Household
 {
     private readonly List<HouseholdMember> _members = [];
+    public const int MaxNameLength = 200;
 
     public Guid Id { get; private set; }
     public string Name { get; private set; }
@@ -26,16 +27,16 @@ public sealed class Household
             HouseholdRole.Owner));
     }
 
-    private Household()
+    private Household(string name)
     {
-        Name = null!;
+        Name = ValidateName(name);
     }
 
     public void Rename(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        Name = name.Trim();
+        Name = ValidateName(name);
     }
 
     public void AddMember(Guid userId, HouseholdRole role)
@@ -85,5 +86,21 @@ public sealed class Household
             throw new InvalidOperationException(
                 "The household must have at least one owner.");
         }
+    }
+
+    private static string ValidateName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var normalizedName = name.Trim();
+
+        if (normalizedName.Length > MaxNameLength)
+        {
+            throw new ArgumentException(
+                $"Household name cannot exceed {MaxNameLength} characters.",
+                nameof(name));
+        }
+
+        return normalizedName;
     }
 }

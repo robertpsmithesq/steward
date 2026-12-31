@@ -1,5 +1,6 @@
 using NSubstitute;
 using Steward.Application.Common.Interfaces;
+using Steward.Application.Common.Results;
 using Steward.Application.Households.Interfaces;
 using Steward.Application.Households.Services;
 using Steward.Domain.Households;
@@ -38,11 +39,12 @@ public sealed class HouseholdServiceTests
             "Personal", owner.Id,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal("Personal", result.Name);
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Personal", result.Value.Name);
 
         _householdRepository.Received(1).Add(
             Arg.Is<Household>(household =>
-                household.Id == result.Id &&
+                household.Id == result.Value.Id &&
                 household.Members.Any(member =>
                     member.UserId == owner.Id &&
                     member.Role == HouseholdRole.Owner)));
@@ -52,12 +54,72 @@ public sealed class HouseholdServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_UnknownOwner_RejectsCreation()
+    public async Task CreateAsync_UnknownOwner_ReturnsUnauthorized()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _service.CreateAsync(
-                "Personal", Guid.CreateVersion7(),
-                TestContext.Current.CancellationToken));
+        var result = await _service.CreateAsync(
+            "Personal", Guid.CreateVersion7(),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
+        Assert.Equal("household.user_not_found", result.Error.Code);
+
+        _householdRepository.DidNotReceive()
+            .Add(Arg.Any<Household>());
+
+        await _unitOfWork.DidNotReceive()
+            .SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public async Task CreateAsync_InvalidName_ReturnsValidationError(
+        string? name)
+    {
+        var owner = new User("sam@example.com", "Sam");
+
+        _userRepository.GetByIdAsync(
+            owner.Id, Arg.Any<CancellationToken>())
+            .Returns(owner);
+
+        var result = await _service.CreateAsync(
+            name!, owner.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        Assert.Equal("household.invalid_name", result.Error.Code);
+
+        _householdRepository.DidNotReceive()
+            .Add(Arg.Any<Household>());
+
+        await _unitOfWork.DidNotReceive()
+            .SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_NameTooLong_ReturnsValidationError()
+    {
+        var owner = new User("sam@example.com", "Sam");
+
+        _userRepository.GetByIdAsync(
+            owner.Id, Arg.Any<CancellationToken>())
+            .Returns(owner);
+
+        var name = new string('a', Household.MaxNameLength + 1);
+
+        var result = await _service.CreateAsync(
+            name, owner.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        Assert.Equal("household.invalid_name", result.Error.Code);
 
         _householdRepository.DidNotReceive()
             .Add(Arg.Any<Household>());
@@ -82,13 +144,14 @@ public sealed class HouseholdServiceTests
             household.Id, userId,
             TestContext.Current.CancellationToken);
 
-        Assert.NotNull(result);
-        Assert.Equal(household.Id, result.Id);
-        Assert.Equal(household.Name, result.Name);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(household.Id, result.Value.Id);
+        Assert.Equal(household.Name, result.Value.Name);
+        Assert.Equal(household.CreatedAt, result.Value.CreatedAt);
     }
 
     [Fact]
-    public async Task GetByIdAsync_NonMember_ReturnsNull()
+    public async Task GetByIdAsync_NonMember_ReturnsNotFound()
     {
         var household = new Household("Personal", Guid.CreateVersion7());
 
@@ -100,17 +163,23 @@ public sealed class HouseholdServiceTests
             household.Id, Guid.CreateVersion7(),
             TestContext.Current.CancellationToken);
 
-        Assert.Null(result);
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
+        Assert.Equal("household.not_found", result.Error.Code);
     }
 
     [Fact]
-    public async Task GetByIdAsync_UnknownHousehold_ReturnsNull()
+    public async Task GetByIdAsync_UnknownHousehold_ReturnsNotFound()
     {
         var result = await _service.GetByIdAsync(
             Guid.CreateVersion7(), Guid.CreateVersion7(),
             TestContext.Current.CancellationToken);
 
-        Assert.Null(result);
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
+        Assert.Equal("household.not_found", result.Error.Code);
     }
 
     [Fact]
@@ -162,8 +231,8 @@ public sealed class HouseholdServiceTests
             household.Id, ownerId, "Family",
             TestContext.Current.CancellationToken);
 
-        Assert.NotNull(result);
-        Assert.Equal("Family", result.Name);
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Family", result.Value.Name);
         Assert.Equal("Family", household.Name);
 
         await _unitOfWork.Received(1)
@@ -171,7 +240,7 @@ public sealed class HouseholdServiceTests
     }
 
     [Fact]
-    public async Task RenameAsync_OrdinaryMember_RejectsRename()
+    public async Task RenameAsync_OrdinaryMember_ReturnsForbidden()
     {
         var household = new Household("Personal", Guid.CreateVersion7());
         var memberId = Guid.CreateVersion7();
@@ -186,7 +255,11 @@ public sealed class HouseholdServiceTests
             household.Id, memberId, "Family",
             TestContext.Current.CancellationToken);
 
-        Assert.Null(result);
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.Forbidden, result.Error.Type);
+        Assert.Equal("household.owner_required", result.Error.Code);
+
         Assert.Equal("Personal", household.Name);
 
         await _unitOfWork.DidNotReceive()
@@ -194,7 +267,7 @@ public sealed class HouseholdServiceTests
     }
 
     [Fact]
-    public async Task RenameAsync_NonMember_RejectsRename()
+    public async Task RenameAsync_NonMember_ReturnsNotFound()
     {
         var household = new Household("Personal", Guid.CreateVersion7());
 
@@ -206,7 +279,11 @@ public sealed class HouseholdServiceTests
             household.Id, Guid.CreateVersion7(), "Family",
             TestContext.Current.CancellationToken);
 
-        Assert.Null(result);
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
+        Assert.Equal("household.not_found", result.Error.Code);
+
         Assert.Equal("Personal", household.Name);
 
         await _unitOfWork.DidNotReceive()
@@ -214,13 +291,72 @@ public sealed class HouseholdServiceTests
     }
 
     [Fact]
-    public async Task RenameAsync_UnknownHousehold_ReturnsNull()
+    public async Task RenameAsync_UnknownHousehold_ReturnsNotFound()
     {
         var result = await _service.RenameAsync(
             Guid.CreateVersion7(), Guid.CreateVersion7(), "Family",
             TestContext.Current.CancellationToken);
 
-        Assert.Null(result);
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
+        Assert.Equal("household.not_found", result.Error.Code);
+
+        await _unitOfWork.DidNotReceive()
+            .SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public async Task RenameAsync_InvalidName_ReturnsValidationError(
+        string? name)
+    {
+        var ownerId = Guid.CreateVersion7();
+        var household = new Household("Personal", ownerId);
+
+        _householdRepository.GetByIdAsync(
+            household.Id, Arg.Any<CancellationToken>())
+            .Returns(household);
+
+        var result = await _service.RenameAsync(
+            household.Id, ownerId, name!,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        Assert.Equal("household.invalid_name", result.Error.Code);
+
+        Assert.Equal("Personal", household.Name);
+
+        await _unitOfWork.DidNotReceive()
+            .SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RenameAsync_NameTooLong_ReturnsValidationError()
+    {
+        var ownerId = Guid.CreateVersion7();
+        var household = new Household("Personal", ownerId);
+
+        _householdRepository.GetByIdAsync(
+            household.Id, Arg.Any<CancellationToken>())
+            .Returns(household);
+
+        var name = new string('a', Household.MaxNameLength + 1);
+
+        var result = await _service.RenameAsync(
+            household.Id, ownerId, name,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.NotNull(result.Error);
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        Assert.Equal("household.invalid_name", result.Error.Code);
+
+        Assert.Equal("Personal", household.Name);
 
         await _unitOfWork.DidNotReceive()
             .SaveChangesAsync(Arg.Any<CancellationToken>());

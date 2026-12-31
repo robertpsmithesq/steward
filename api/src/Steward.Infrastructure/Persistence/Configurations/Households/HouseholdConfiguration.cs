@@ -19,7 +19,7 @@ internal sealed class HouseholdConfiguration
 
         builder.Property(household => household.Name)
             .HasColumnName("name")
-            .HasMaxLength(200)
+            .HasMaxLength(Household.MaxNameLength)
             .IsRequired();
 
         builder.Property(household => household.CreatedAt)

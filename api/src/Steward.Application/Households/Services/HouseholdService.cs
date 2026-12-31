@@ -1,4 +1,5 @@
 using Steward.Application.Common.Interfaces;
+using Steward.Application.Common.Results;
 using Steward.Application.Households.Interfaces;
 using Steward.Application.Households.Models;
 using Steward.Domain.Households;
@@ -10,7 +11,7 @@ public sealed class HouseholdService(
     IUserRepository userRepository,
     IUnitOfWork unitOfWork)
 {
-    public async Task<HouseholdDto> CreateAsync(
+    public async Task<Result<HouseholdDto>> CreateAsync(
         string name,
         Guid ownerUserId,
         CancellationToken cancellationToken = default)
@@ -20,8 +21,14 @@ public sealed class HouseholdService(
 
         if (owner is null)
         {
-            throw new InvalidOperationException(
-                "The specified owner does not exist.");
+            return Result<HouseholdDto>.Failure(
+                HouseholdErrors.UserNotFound);
+        }
+
+        if (!IsValidName(name))
+        {
+            return Result<HouseholdDto>.Failure(
+                HouseholdErrors.InvalidName);
         }
 
         var household = new Household(name, ownerUserId);
@@ -30,10 +37,10 @@ public sealed class HouseholdService(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return ToDto(household);
+        return Result<HouseholdDto>.Success(ToDto(household));
     }
 
-    public async Task<HouseholdDto?> GetByIdAsync(
+    public async Task<Result<HouseholdDto>> GetByIdAsync(
         Guid householdId,
         Guid userId,
         CancellationToken cancellationToken = default)
@@ -44,10 +51,11 @@ public sealed class HouseholdService(
         if (household is null ||
             !household.Members.Any(member => member.UserId == userId))
         {
-            return null;
+            return Result<HouseholdDto>.Failure(
+                HouseholdErrors.NotFound);
         }
 
-        return ToDto(household);
+        return Result<HouseholdDto>.Success(ToDto(household));
     }
 
     public async Task<IReadOnlyList<HouseholdDto>> GetByUserIdAsync(
@@ -60,7 +68,7 @@ public sealed class HouseholdService(
         return households.Select(ToDto).ToList();
     }
 
-    public async Task<HouseholdDto?> RenameAsync(
+    public async Task<Result<HouseholdDto>> RenameAsync(
         Guid householdId,
         Guid userId,
         string name,
@@ -69,19 +77,32 @@ public sealed class HouseholdService(
         var household = await householdRepository.GetByIdAsync(
             householdId, cancellationToken);
 
-        if (household is null ||
-            !household.Members.Any(member =>
-                member.UserId == userId &&
-                member.Role == HouseholdRole.Owner))
+        var member = household?.Members.SingleOrDefault(
+            member => member.UserId == userId);
+
+        if (household is null || member is null)
         {
-            return null;
+            return Result<HouseholdDto>.Failure(
+                HouseholdErrors.NotFound);
+        }
+
+        if (member.Role != HouseholdRole.Owner)
+        {
+            return Result<HouseholdDto>.Failure(
+                HouseholdErrors.OwnerRequired);
+        }
+
+        if (!IsValidName(name))
+        {
+            return Result<HouseholdDto>.Failure(
+                HouseholdErrors.InvalidName);
         }
 
         household.Rename(name);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return ToDto(household);
+        return Result<HouseholdDto>.Success(ToDto(household));
     }
 
     private static HouseholdDto ToDto(Household household)
@@ -90,5 +111,11 @@ public sealed class HouseholdService(
             household.Id,
             household.Name,
             household.CreatedAt);
+    }
+
+    private static bool IsValidName(string? name)
+    {
+        return !string.IsNullOrWhiteSpace(name) &&
+            name.Trim().Length <= Household.MaxNameLength;
     }
 }

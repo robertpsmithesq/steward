@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Steward.Api.Authentication;
+using Steward.Api.Common;
 using Steward.Api.Models.Households;
 using Steward.Application.Households.Models;
 using Steward.Application.Households.Services;
@@ -37,17 +38,17 @@ public sealed class HouseholdsController(
         Guid id,
         CancellationToken cancellationToken)
     {
-        var household = await householdService.GetByIdAsync(
+        var result = await householdService.GetByIdAsync(
             id,
             User.GetRequiredUserId(),
             cancellationToken);
 
-        if (household is null)
+        if (result.Error is { } error)
         {
-            return NotFound();
+            return error.ToProblem();
         }
 
-        return Ok(household);
+        return Ok(result.Value);
     }
 
     [HttpPost]
@@ -60,15 +61,20 @@ public sealed class HouseholdsController(
         CreateHouseholdRequest request,
         CancellationToken cancellationToken)
     {
-        var household = await householdService.CreateAsync(
+        var result = await householdService.CreateAsync(
             request.Name,
             User.GetRequiredUserId(),
             cancellationToken);
 
+        if (result.Error is { } error)
+        {
+            return error.ToProblem();
+        }
+
         return CreatedAtAction(
             nameof(GetById),
-            new { id = household.Id },
-            household);
+            new { id = result.Value.Id },
+            result.Value);
     }
 
     [HttpPatch("{id:guid}")]
@@ -83,17 +89,17 @@ public sealed class HouseholdsController(
         RenameHouseholdRequest request,
         CancellationToken cancellationToken)
     {
-        var household = await householdService.RenameAsync(
+        var result = await householdService.RenameAsync(
             id,
             User.GetRequiredUserId(),
             request.Name,
             cancellationToken);
 
-        if (household is null)
+        if (result.Error is { } error)
         {
-            return NotFound();
+            return error.ToProblem();
         }
 
-        return Ok(household);
+        return Ok(result.Value);
     }
 }
