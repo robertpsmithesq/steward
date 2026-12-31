@@ -15,5 +15,25 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    profiles:
+      - containerized
+
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=steward;Username=steward;Password=steward_local"
+
+    ports:
+      - "127.0.0.1:5136:8080"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
