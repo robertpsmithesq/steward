@@ -31,3 +31,27 @@
 - Update `ARCHITECTURE.md` or an ADR only for meaningful architectural changes; update domain documentation only when business definitions/invariants change. Do not duplicate code or routine changes in Markdown. Add a reusable skill when a repeatable procedure warrants it, not by default.
 
 When done, summarize the change, validation actually performed, and any limitations or unresolved decisions. Ask for clarification only when a missing business/security decision makes safe implementation impossible; otherwise make the smallest reasonable change and disclose assumptions.
+
+## Reference Implementation
+
+Household & Identity is the established reference domain.
+
+Before implementing a new domain or introducing a new architectural pattern, inspect the corresponding Household & Identity implementation across Domain, Application, Infrastructure, API and their test projects.
+
+Follow the conventions documented in:
+
+- `ARCHITECTURE.md`
+- `docs/development/reference-domain.md`
+- `docs/development/testing.md`
+- `docs/development/database.md`
+- `docs/adrs/`
+
+Consult `docs/technical-debt.md` for intentionally deferred functionality.
+
+Preserve architectural boundaries, aggregate invariants, transaction integrity and household-level authorization.
+
+Do not introduce new architectural abstractions, dependencies or cross-domain changes without a concrete requirement.
+
+Do not weaken validation, authorization or test assertions merely to make a failing test pass.
+
+Changes must pass formatting verification, compilation and the relevant automated test suite before completion.
