@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Steward.Application.Common.Exceptions;
 using Steward.Application.Common.Interfaces;
 using Steward.Domain.Households;
@@ -34,6 +35,18 @@ public sealed class StewardDbContext(
         {
             throw new ConcurrencyException(
                 "The persisted data was modified by another operation.",
+                exception);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                TableName: "household_members",
+                ConstraintName: "IX_household_members_household_id_user_id"
+            })
+        {
+            throw new ConcurrencyException(
+                "The household membership already exists.",
                 exception);
         }
     }

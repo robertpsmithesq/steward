@@ -41,7 +41,9 @@ internal sealed class HouseholdMemberConfiguration
         {
             member.HouseholdId,
             member.UserId
-        }).IsUnique();
+        })
+        .IsUnique()
+        .HasDatabaseName("IX_household_members_household_id_user_id");
 
         builder.HasOne<User>()
             .WithMany()
