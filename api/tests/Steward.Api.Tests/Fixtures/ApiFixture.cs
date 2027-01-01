@@ -13,6 +13,7 @@ namespace Steward.Api.Tests.Fixtures;
 
 public sealed class ApiFixture : IAsyncLifetime
 {
+    public IServiceProvider Services => _factory.Services;
     private readonly PostgreSqlContainer _container =
         new PostgreSqlBuilder("postgres:18")
             .WithDatabase("steward_api_test")
