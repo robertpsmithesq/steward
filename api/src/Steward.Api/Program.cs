@@ -1,10 +1,35 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
+using Steward.Api.Administration;
 using Steward.Api.Authentication;
 using Steward.Api.Hosting;
 using Steward.Api.OpenApi;
 using Steward.Application;
 using Steward.Infrastructure;
+
+if (args.Length > 0 && args[0] == "admin")
+{
+    var adminBuilder = Host.CreateApplicationBuilder();
+
+    adminBuilder.Services.AddApplication();
+
+    var adminConnectionString = adminBuilder.Configuration
+        .GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException(
+            "Database connection string is not configured.");
+
+    adminBuilder.Services.AddInfrastructure(
+        adminConnectionString);
+
+    using var host = adminBuilder.Build();
+
+    await AdministrativeCommands.ExecuteAsync(
+        args,
+        host.Services,
+        adminBuilder.Configuration);
+
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
