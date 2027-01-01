@@ -29,6 +29,10 @@ jobs:
 
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      image: ${{ steps.metadata.outputs.image }}
+      revision: ${{ steps.metadata.outputs.revision }}
+      digest: ${{ steps.build.outputs.digest }}
 
     steps:
       - name: Checkout verified revision
@@ -85,4 +89,73 @@ jobs:
             echo "- Image: \`$IMAGE\`"
             echo "- Revision: \`$REVISION\`"
             echo "- Digest: \`$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy API to production
+
+    needs: publish
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    environment:
+      name: production
+      url: ${{ vars.STEWARD_API_URL }}
+
+    permissions:
+      contents: read
+
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+
+    steps:
+      - name: Install Railway CLI
+        run: npm install --global @railway/cli
+
+      - name: Verify Railway CLI
+        run: railway --version
+
+      - name: Verify revision is current
+        id: revision
+        env:
+          REVISION: ${{ needs.publish.outputs.revision }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current="$(gh api \
+            "repos/${GITHUB_REPOSITORY}/commits/main" \
+            --jq '.sha')"
+
+          if [[ "$current" == "$REVISION" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping outdated revision."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update Railway image source
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          railway service source connect \
+            --service "$RAILWAY_SERVICE" \
+            --image "${IMAGE}@${DIGEST}"
+
+      - name: Deployment summary
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+          REVISION: ${{ needs.publish.outputs.revision }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          {
+            echo "## Railway deployment requested"
+            echo ""
+            echo "- Environment: production"
+            echo "- Service: $RAILWAY_SERVICE"
+            echo "- Revision: $REVISION"
+            echo "- Image: ${IMAGE}@${DIGEST}"
           } >> "$GITHUB_STEP_SUMMARY"
