@@ -70,6 +70,15 @@ public static class AuthenticationExtensions
                 options.SetAccessTokenLifetime(TimeSpan.FromMinutes(15));
                 options.SetRefreshTokenLifetime(TimeSpan.FromDays(7));
 
+                if (!environment.IsDevelopment() &&
+                    !environment.IsEnvironment("Testing"))
+                {
+                    var issuer = ProductionIssuerValidator.Validate(
+                        configuration["Authentication:Issuer"]);
+
+                    options.SetIssuer(issuer);
+                }
+
                 if (environment.IsEnvironment("Testing"))
                 {
                     options.AddEphemeralEncryptionKey();
