@@ -1,6 +1,6 @@
 # ADR 0009: Identity integration and standards-based authentication
 
-- Status: Accepted (implementation pending)
+- Status: Accepted (authentication foundation implemented)
 - Date: 2026-12-29
 - Amends: ADR 0003 and the authentication-server rationale in ADR 0004
 
@@ -34,6 +34,24 @@ OpenIddict adds framework-managed application, authorization, scope and token re
 Before production, require HTTPS, exact redirect URI validation, PKCE, least-privilege scopes, appropriate access/refresh token lifetimes and revocation policy, persistent signing/encryption credentials and Data Protection keys where applicable, secure browser token handling, and rate limiting/account lockout. Never log credentials or tokens. Development-only certificates and provisioning must not be enabled in production.
 
 Test authentication, token validation, unauthorized requests, cross-household reads and writes, and account lifecycle behavior. Keep security-sensitive framework versions patched and centrally managed. Document any additional client flows separately when required.
+
+## Implementation status
+
+The initial implementation sequence below is represented in the current code and migrations:
+Identity-backed User persistence, administrative provisioning, OpenIddict server and validation,
+interactive authorization with PKCE and refresh tokens, protected household endpoints, and production
+certificate, issuer and persistent encrypted Data Protection configuration. Automated tests cover
+OAuth lifecycle and household authorization. The operations guide and technical-debt register record
+the production acceptance testing and outstanding operational limitations.
+
+Only Owner and Member household roles are implemented. The current household authorization mechanism
+uses explicit membership-scoped queries and service-level membership and role checks; generalized
+tenant contexts, EF query filters and centralized write enforcement from ADR 0003 are not implemented.
+There is no public registration endpoint, consistent with the invite-only registration policy.
+Invitation workflows, additional account and session lifecycle functionality, durable security
+auditing and programmatic/MCP authentication remain unimplemented or deferred. Account lockout is
+configured, but authentication rate limiting and broader lifecycle enhancements remain outstanding.
+See `ARCHITECTURE.md` and `docs/technical-debt.md` for current implementation boundaries and limitations.
 
 ## Implementation sequence
 

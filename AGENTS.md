@@ -265,6 +265,25 @@ Report failed or unrun checks explicitly.
 
 Never claim verification succeeded when it was not performed.
 
+For documentation-only changes, documentation accuracy and
+diff verification are sufficient for local verification.
+Required CI checks remain unchanged.
+
+When execution environment restrictions prevent verification,
+request authorized execution outside the sandbox where supported.
+
+For sandbox-restricted MSBuild execution, a single-node
+incremental build may be used as a partial compilation check:
+
+    dotnet build --no-restore -m:1
+
+This does not replace full verification.
+
+Do not modify repository tooling, weaken security controls
+or change host permissions to accommodate sandbox restrictions.
+
+Explicitly report all verification limitations.
+
 ## Git and Pull Requests
 
 Use short-lived branches targeting main.

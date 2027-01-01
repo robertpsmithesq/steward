@@ -95,3 +95,17 @@ Never report an unexecuted check as passing.
 
 Do not declare the task complete while relevant verification
 failures remain unexplained.
+
+## Sandboxed Execution
+
+On sandboxed macOS agent environments, MSBuild IPC and
+Docker socket access may be restricted.
+
+When these restrictions are known to apply, request approved
+outside-sandbox execution for the repository verification
+script rather than repeatedly attempting sandboxed execution.
+
+Do not change host permissions, Docker configuration or
+repository tooling to circumvent sandbox restrictions.
+
+Report verification limitations when approval is unavailable.
