@@ -175,6 +175,7 @@ jobs:
              (.data.serviceInstanceUpdate == true)'
 
       - name: Trigger Railway deployment
+        id: deployment
         if: steps.revision.outputs.deploy == 'true'
         env:
           REVISION: ${{ needs.publish.outputs.revision }}
@@ -210,17 +211,80 @@ jobs:
             '(.errors // [] | length == 0) and
              (.data.serviceInstanceDeployV2 != null)'
 
+          deployment_id="$(echo "$response" | jq -er \
+            '.data.serviceInstanceDeployV2 | strings | select(length > 0)')"
+
+          echo "deployment_id=$deployment_id" >> "$GITHUB_OUTPUT"
+
+
+      - name: Wait for Railway deployment
+        if: steps.revision.outputs.deploy == 'true'
+        timeout-minutes: 10
+        env:
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.deployment_id }}
+        run: |
+          payload="$(jq -n \
+            --arg id "$DEPLOYMENT_ID" \
+            '{
+              query: "query Deployment($id: String!) {
+                deployment(id: $id) {
+                  id
+                  status
+                }
+              }",
+              variables: {
+                id: $id
+              }
+            }')"
+
+          for attempt in $(seq 1 60); do
+            response="$(curl --fail-with-body -sS \
+              --connect-timeout 10 \
+              --max-time 30 \
+              https://backboard.railway.com/graphql/v2 \
+              -H "Authorization: Bearer $RAILWAY_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data "$payload")"
+
+            status="$(echo "$response" | jq -er '
+              if (.errors // [] | length) > 0
+              then error(.errors | tostring)
+              else .data.deployment.status // error("Missing deployment status")
+              end
+            ')"
+
+            echo "Deployment status: $status (attempt $attempt)"
+
+            case "$status" in
+              SUCCESS)
+                echo "Railway deployment succeeded."
+                exit 0
+                ;;
+              FAILED|CRASHED|REMOVED|REMOVING|SKIPPED|CANCELED|CANCELLED)
+                echo "::error::Railway deployment ended with status $status."
+                exit 1
+                ;;
+            esac
+
+            sleep 10
+          done
+
+          echo "::error::Railway deployment verification timed out."
+          exit 1
+
       - name: Deployment summary
         if: steps.revision.outputs.deploy == 'true'
         env:
           IMAGE: ${{ needs.publish.outputs.image }}
           REVISION: ${{ needs.publish.outputs.revision }}
           DIGEST: ${{ needs.publish.outputs.digest }}
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.deployment_id }}
         run: |
           {
-            echo "## Railway deployment requested"
+            echo "## Railway deployment successful"
             echo ""
             echo "- Environment: production"
             echo "- Revision: $REVISION"
             echo "- Image: ${IMAGE}@${DIGEST}"
+            echo "- Deployment ID: $DEPLOYMENT_ID"
           } >> "$GITHUB_STEP_SUMMARY"
