@@ -117,6 +117,9 @@ jobs:
       - name: Verify Railway CLI
         run: railway --version
 
+      - name: Verify Railway project access
+        run: railway status --json
+
       - name: Verify revision is current
         id: revision
         env:
