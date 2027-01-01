@@ -326,6 +326,10 @@ implementation that violates them.
 Create reusable skills only when a repeatable procedure
 warrants one.
 
+Put project management files, such as plans, checklists and
+handoffs, in `.project/`. Never create them in the repository
+root or any other directory.
+
 ## Completion
 
 When reporting completion, summarize:
