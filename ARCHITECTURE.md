@@ -111,7 +111,32 @@ Exact precision/rounding, concurrency strategy, and operation-specific transacti
 
 ## 4. Identity, authorization and tenancy
 
-Use ASP.NET Core Identity in the existing database for users, with secure HTTP-only browser cookies, CSRF protection, invite-only registration, explicit CORS where required, HTTPS outside local development, and built-in policy-based authorization. Prefer a same-origin web/API deployment when the web app exists. External identity providers and full MCP OAuth are deferred.
+ASP.NET Core Identity and OpenIddict provide the implemented
+authentication foundation.
+
+Human authentication uses Authorization Code flow with PKCE.
+The authorization server and resource API are hosted within
+the same ASP.NET Core application.
+
+Secure HTTP-only Identity cookies maintain the authorization
+server's browser login session. API requests authenticate
+using bearer access tokens, not browser session cookies.
+
+OpenIddict issues short-lived access tokens and refresh tokens.
+API authorization validates the authenticated subject, audience
+and required scope.
+
+Production signing and encryption credentials are explicitly
+configured. ASP.NET Core Data Protection keys are persisted in
+PostgreSQL and encrypted with a separate certificate.
+
+Users and OAuth clients are provisioned through administrative
+commands. Public registration, external identity providers,
+full session management and MCP authentication remain deferred.
+
+Household Owner and Member roles are implemented. Viewer,
+system administrator and scoped programmatic credentials
+remain planned functionality.
 
 | Scope | Authorization |
 | --- | --- |
@@ -140,17 +165,46 @@ Introduce an `IAuditableEntity` convention and a centralized EF `SaveChangesInte
 
 ## 6. Infrastructure and deployment
 
-Railway is the production host; local Docker Compose is the only other persistent environment. There is no permanent staging environment. Use separate disposable worktree/test environments to test schema changes. A sandbox household is not equivalent to a separate environment.
+Railway Pro hosts the production API and PostgreSQL database.
+Local development uses native .NET or Docker Compose.
+There is no permanent staging environment.
 
-- Provision the API and PostgreSQL initially; add MCP and web services when needed. Use private Railway networking between services; do not publicly expose PostgreSQL. Keep configuration in environment variables, local .NET user secrets, and Railway secrets in production. Commit example variable names without secret values. Use least-privilege runtime credentials; separate migration credentials where practical.
-- Use Railway native IaC in `.railway/railway.ts`, with reviewed plans for infrastructure changes. Keep secrets out of IaC. Avoid two independent writers to service image references: establish how release tags/digests are represented in or coordinated with IaC before automating deployment.
-- Use GitHub Actions for PR CI and production image builds; publish private images to GHCR, tagged by commit SHA (prefer digest-pinned deployment). Railway Pro is required for private registry pulls. Upgrade before enabling this deployment path. Prefer explicitly approved production releases initially; exact workflow mechanics are implementation decisions. Do not deploy from both automatic Git integration and the GHCR release workflow.
-- Use multi-stage Dockerfiles with production runtime images. Execute EF migrations in the Railway pre-deploy step, not API startup. The image must contain the tools or migration executable required to run the command. Serialize migration/deployment operations, stop on migration failure, and use readiness checks before traffic switches. Review destructive schema changes and take a backup first.
-- Use Cloudflare for DNS and MCP access protection. Validate origin protection and end-to-end HTTPS. Persist ASP.NET Core Data Protection keys across deployments and protect them from unauthorized access; choose the Railway-compatible storage mechanism when provisioning.
-- Use native `ILogger<T>` structured logging (single-line JSON to stdout in production), correlation IDs propagated across MCP/API calls, and built-in health endpoints `/health` and `/health/ready`. Readiness checks database connectivity. Configure Railway deployment health checks; do not assume they provide ongoing uptime monitoring. Use Railway's logs, resource metrics, deployment notifications and spending controls where available. Avoid logging secrets or raw financial payloads.
-- Enable Railway-native scheduled PostgreSQL volume backups and verify a restore before relying on production data. Formal recovery targets, off-site backups, dedicated telemetry stacks, high availability and AWS migration are deferred.
+Production PostgreSQL communicates with the API through
+Railway's private network and is not publicly exposed.
 
-Provider references (verified 2026-12-17): [Railway IaC](https://docs.railway.com/infrastructure-as-code/reference), [private registries](https://docs.railway.com/builds/private-registries), [pre-deploy commands](https://docs.railway.com/deployments/pre-deploy-command), [healthchecks](https://docs.railway.com/deployments/healthchecks), [backups](https://docs.railway.com/volumes/backups), [logs](https://docs.railway.com/observability/logs).
+GitHub Actions verifies changes, builds private GHCR images
+and deploys successful main revisions using immutable image
+digests through Railway's GraphQL API.
+
+Railway IaC manages persistent infrastructure. GitHub Actions
+owns the deployed API image reference. Railway manages
+production variables and private registry credentials.
+
+EF migration bundles execute during Railway's pre-deployment
+stage. Application startup does not execute migrations.
+
+Railway verifies readiness before activating deployments.
+GitHub Actions verifies the specific deployment status and
+public HTTPS readiness.
+
+Production OpenIddict credentials are explicitly configured.
+ASP.NET Core Data Protection keys persist in PostgreSQL and
+are encrypted with a separate production certificate.
+
+Railway terminates HTTPS. The API processes forwarded scheme
+headers and validates the configured production issuer.
+
+Railway-native database backups are scheduled. Database restore
+testing, certificate rotation and dedicated external monitoring
+remain outstanding operational requirements.
+
+Cloudflare integration, MCP access protection, dedicated
+telemetry and additional production services remain deferred.
+
+See:
+
+- `docs/operations/deployment.md`
+- `docs/operations/recovery.md`
 
 ## 7. Deferred by design
 

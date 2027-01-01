@@ -4,19 +4,34 @@ This document tracks known implementation limitations, deferred functionality an
 
 Items listed here are not automatically in scope for unrelated development work.
 
-## Production deployment requirements
+## Production Operations
 
-| Item | Target |
-|---|---|
-| Production OpenIddict signing and encryption credentials | Deployment |
-| Persistent ASP.NET Core Data Protection keys | Deployment |
-| Reverse proxy and forwarded headers configuration | Deployment |
-| Production OAuth client provisioning | Deployment |
-| Database migration execution during deployment | Deployment |
-| Production secrets management | Deployment |
-| Authentication logging and sensitive-data review | Deployment |
+The initial production deployment prerequisites have been
+implemented, including production OpenIddict credentials,
+persistent encrypted Data Protection keys, reverse proxy
+configuration, administrative OAuth provisioning, pre-deployment
+migrations and automatic deployment verification.
 
-These items must be addressed before exposing Steward to production users.
+Production authentication has passed manual acceptance testing.
+
+Remaining operational limitations:
+
+- Verify PostgreSQL backup restoration in an isolated environment.
+- Establish certificate inventory and rotation procedures.
+- Establish deployment credential expiration tracking.
+- Separate database migration and application runtime credentials.
+- Review production logging for sensitive-data exposure.
+- Add ongoing external availability monitoring when warranted.
+- Harden reverse proxy trust boundaries if private workloads
+  become independently trusted or externally accessible.
+- Evaluate a permanent custom authentication issuer before
+  registering long-lived application clients.
+- Add OAuth client removal and credential lifecycle management.
+- Remove the production smoke-test client when no longer needed.
+- Evaluate off-site backups and formal recovery objectives as
+  production data becomes more important.
+
+See `docs/operations/` for current operational procedures.
 
 ## Authentication and Identity
 
