@@ -1,57 +1,322 @@
-# Agent instructions — Steward
 
-## Start here
+# Agent Instructions — Steward
 
-- Read `ARCHITECTURE.md` before making architectural or cross-domain changes. Consult relevant existing domain specifications before implementing business behavior; locate them in `docs/domains/` or as directed by the maintainer. If a required specification is missing, do not invent domain rules.
-- Inspect relevant source files, tests and Git history (`git log`, `git show`) before changing behavior. Read ADRs when a task touches their decisions, not indiscriminately. Use relevant skills from `.agents/skills/` when available.
-- Work within the requested scope. The target architecture includes future components; their presence in documentation is not authorization to implement them.
+## Mission
 
-## Non-negotiable boundaries
+Steward is a domain-first personal financial management
+application.
 
-- One domain-first .NET API application across four architectural layer projects; all authoritative business logic and persistence live there. MCP/web use its HTTP API only.
-- Domains own their models, repositories and business rules. No access to another domain's internals, no reciprocal domain-service dependencies. Coordinate cross-domain operations in Application using explicit service contracts.
-- Repositories own EF queries and do not expose `IQueryable` or commit changes. Domain models and domain behavior own business invariants; application services orchestrate use cases. Workflows coordinate services and transaction boundaries, not custom queries. Controllers own HTTP concerns, not business rules. Use explicit DTOs and Fluent EF configurations.
-- Preserve accounting invariants, financial precision, domain lifecycle rules and tenant boundaries. Do not mutate posted accounting data contrary to its reversal rules. Treat the domain specifications as authoritative.
-- Resolve actor and authorized household before tenant-scoped operations. Never trust a client-supplied household ID without authorization, bypass tenant filters casually, or permit a cross-household relationship. Validate writes as well as reads. System administrator is not blanket access to household data.
-- Do not add dependencies, frameworks, abstractions or infrastructure merely for consistency with an architectural pattern. Prefer simple existing patterns. Significant departures require maintainer agreement and an ADR.
+Prioritize financial correctness, security, maintainability,
+explicit business rules and architectural consistency.
 
-## Implementation conventions
+Implement the requested functionality without unnecessarily
+expanding scope or introducing speculative abstractions.
 
-- Follow the four-layer dependency structure in `ARCHITECTURE.md` and organize by business domain within layers. Use built-in dependency injection and explicit registrations. Create interfaces where they define a useful contract, not for every class. Use `decimal` for financial amounts, UTC system timestamps and the hybrid ID convention in `ARCHITECTURE.md`.
-- Use file-scoped namespaces, nullable reference types, explicit mapping, async I/O and cancellation tokens. Keep lines near or below 120 characters. Follow `.editorconfig` and established code style; don't reformat unrelated code.
-- Keep migrations explicit and reviewed. Inspect generated changes and test migrations against isolated local PostgreSQL. Never run production migrations, reset databases, alter cloud resources or deploy without explicit authorization.
-- Keep real secrets out of source, examples, logs, commits and output. Disposable local-only Compose credentials are permitted. Do not log financial payloads or credentials. Use synthetic fixtures. Preserve audit attribution for humans, agents and automated actors.
-- Use documented scripts/Compose commands when available. Use the pinned host .NET SDK and local tool manifest; PostgreSQL runs in Compose. Before concurrent database worktrees, establish isolated Compose project names, database volumes, ports and configuration. Do not stop or delete another worktree's resources.
+## Context and Source of Truth
 
-## Verification and workflow
+Consult relevant resources before implementation:
 
-- Add or update focused unit tests for changed business rules, and integration tests where behavior depends on PostgreSQL, security, HTTP or transaction atomicity. Prioritize financial correctness and cross-household isolation; no arbitrary coverage quota.
-- Run the relevant formatting, build and test checks from `api/`: `dotnet tool restore`, `dotnet restore`, `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`. Manage exact NuGet versions centrally; do not disable security auditing or weaken analyzers merely to pass checks. Use repository scripts once available. Report any unrun or failed checks and why; never imply they passed if they did not run.
-- Work on short-lived branches/worktrees targeting `main`. Do not commit, push, force-push, discard unrelated changes or merge/deploy without explicit permission. Use meaningful Conventional Commits (`feat(accounting): ...`, `fix(identity): ...`); explain non-obvious decisions in the commit body.
-- Update `ARCHITECTURE.md` or an ADR only for meaningful architectural changes; update domain documentation only when business definitions/invariants change. Do not duplicate code or routine changes in Markdown. Add a reusable skill when a repeatable procedure warrants it, not by default.
+- `ARCHITECTURE.md`: architectural decisions and boundaries.
+- `docs/domains/`: business definitions and invariants.
+- `docs/adrs/`: rationale for significant technical decisions.
+- `docs/development/`: established implementation conventions.
+- `docs/operations/`: production operating procedures.
+- `docs/technical-debt.md`: intentionally deferred functionality.
+- `.agents/skills/`: repeatable development procedures.
 
-When done, summarize the change, validation actually performed, and any limitations or unresolved decisions. Ask for clarification only when a missing business/security decision makes safe implementation impossible; otherwise make the smallest reasonable change and disclose assumptions.
+Load only the context relevant to the current task.
 
-## Reference Implementation
+Source code and tests describe implemented behavior.
+Domain specifications define intended business behavior.
+
+If documentation, implementation and requirements conflict,
+identify the discrepancy. Do not silently redefine business
+rules or override established architectural decisions.
 
 Household & Identity is the established reference domain.
 
-Before implementing a new domain or introducing a new architectural pattern, inspect the corresponding Household & Identity implementation across Domain, Application, Infrastructure, API and their test projects.
+Inspect its relevant implementation and tests before
+introducing new domain or architectural patterns.
 
-Follow the conventions documented in:
+## Scope and Autonomy
 
-- `ARCHITECTURE.md`
-- `docs/development/reference-domain.md`
-- `docs/development/testing.md`
-- `docs/development/database.md`
-- `docs/adrs/`
+Agents may independently:
 
-Consult `docs/technical-debt.md` for intentionally deferred functionality.
+- Inspect source code, documentation and Git history.
+- Implement requested functionality.
+- Write and execute automated tests.
+- Perform scoped refactoring.
+- Generate and inspect EF migrations.
+- Apply migrations to verified isolated local databases.
+- Create task-specific branches and isolated worktrees.
 
-Preserve architectural boundaries, aggregate invariants, transaction integrity and household-level authorization.
+Obtain maintainer approval before:
 
-Do not introduce new architectural abstractions, dependencies or cross-domain changes without a concrete requirement.
+- Changing business definitions or financial invariants.
+- Making significant architectural changes.
+- Introducing significant dependencies or frameworks.
+- Expanding the requested scope.
+- Performing destructive database operations.
+- Changing authentication or authorization boundaries.
+- Modifying production infrastructure or credentials.
 
-Do not weaken validation, authorization or test assertions merely to make a failing test pass.
+Do not access production financial data or credentials
+unless explicitly authorized for an operational task.
 
-Changes must pass formatting verification, compilation and the relevant automated test suite before completion.
+Do not implement deferred functionality opportunistically.
+
+When ordinary implementation details are unspecified,
+follow existing conventions and make the smallest reasonable
+decision. Report material assumptions.
+
+Ask for clarification when unresolved business, architectural
+or security decisions prevent correct implementation.
+
+## Architectural Boundaries
+
+Steward uses one domain-first .NET API across four
+architectural layers:
+
+- Domain
+- Application
+- Infrastructure
+- API
+
+All authoritative financial logic and persistence belong
+within this application.
+
+Future MCP and web applications interact through its HTTP API.
+
+Domains own their models, repositories and business rules.
+Do not access another domain's internal implementation.
+
+Coordinate cross-domain operations in Application through
+explicit service contracts.
+
+Domain models enforce business invariants.
+
+Application services orchestrate use cases, authorization
+and transaction boundaries.
+
+Repositories own persistence queries. Do not expose
+IQueryable, independently commit changes or introduce
+generic repository abstractions.
+
+Controllers own HTTP concerns, request mapping and response
+mapping. Do not implement business logic in controllers.
+
+Use explicit DTOs and EF Fluent API configurations.
+
+Do not introduce frameworks, abstractions or infrastructure
+solely for architectural completeness.
+
+## Financial Correctness
+
+Preserve accounting invariants and domain lifecycle rules.
+
+Use decimal for financial values, with precision and rounding
+defined by the applicable domain specification.
+
+Never use binary floating-point arithmetic for monetary
+values.
+
+Do not invent accounting classifications, balance semantics,
+currency behavior or financial calculations.
+
+Do not modify posted accounting records contrary to the
+domain's correction and reversal rules.
+
+Treat financial integrity and transaction atomicity as
+correctness requirements, not optional enhancements.
+
+## Authorization and Tenancy
+
+Resolve the authenticated actor and authorized household
+before performing household-scoped operations.
+
+Never trust a client-supplied household identifier without
+establishing authorization.
+
+Enforce authorization for reads and writes.
+
+Prevent cross-household relationships and data leakage.
+
+Follow established API authorization behavior and structured
+error conventions.
+
+Do not bypass authorization or weaken tenant isolation to
+simplify implementation or testing.
+
+System-level permissions do not automatically grant access
+to every household's financial information.
+
+## Implementation Conventions
+
+Follow the existing project structure and dependency
+direction.
+
+Use:
+
+- File-scoped namespaces.
+- Nullable reference types.
+- Explicit access modifiers.
+- Private field naming consistent with `.editorconfig`.
+- Explicit DTO mapping.
+- Built-in dependency injection.
+- Async I/O and cancellation tokens.
+- UTC timestamps for system events.
+- Established UUID and integer identifier conventions.
+
+Keep lines near or below 120 characters.
+
+Manage NuGet package versions centrally.
+
+Do not reformat unrelated files or introduce unnecessary
+dependencies.
+
+Extract shared abstractions only when concrete requirements
+justify them.
+
+## Database and Migrations
+
+Use the existing StewardDbContext and PostgreSQL database.
+
+Generate, inspect and commit EF migrations explicitly.
+
+Never modify previously deployed migrations to repair
+migration history.
+
+Verify database changes against isolated local PostgreSQL.
+
+Preserve database constraints, transactional integrity,
+tenant isolation and appropriate concurrency protection.
+
+Application startup must not execute production migrations.
+
+Do not execute production migrations, reset databases or
+modify production infrastructure directly.
+
+Production migration execution belongs to the reviewed
+deployment pipeline.
+
+## Local Development
+
+Use the pinned .NET SDK, local tool manifest and existing
+repository scripts.
+
+Run local development services using Docker Compose where
+appropriate.
+
+Before performing database work in concurrent worktrees,
+establish isolated Compose project names, volumes, ports
+and local configuration.
+
+Do not stop, reset or delete another worktree's resources.
+
+Do not discard unrelated working-tree changes.
+
+## Security and Sensitive Data
+
+Steward's repository is public.
+
+Never commit:
+
+- Production credentials or authentication tokens.
+- Private keys or certificate bundles.
+- Database exports containing real data.
+- Real financial transactions or personal information.
+- Production logs containing sensitive information.
+
+Use synthetic test fixtures and disposable local credentials.
+
+Do not expose secrets in command output, documentation,
+commit messages or pull request descriptions.
+
+Do not disable security auditing, analyzers, authorization
+checks or other safeguards merely to pass verification.
+
+## Testing and Verification
+
+Add or update tests appropriate to the changed behavior.
+
+Prioritize:
+
+- Domain invariants.
+- Financial precision and correctness.
+- Application use cases.
+- Tenant isolation and authorization.
+- Database constraints and persistence behavior.
+- Concurrency and transaction atomicity.
+- HTTP contracts.
+
+Use established test frameworks and fixtures.
+
+Do not weaken existing assertions to make failing tests pass.
+
+Run focused checks during implementation.
+
+Before declaring a change ready for review, run:
+
+    ./scripts/verify.sh
+
+Restore required dependencies and tools as documented.
+
+Report failed or unrun checks explicitly.
+
+Never claim verification succeeded when it was not performed.
+
+## Git and Pull Requests
+
+Use short-lived branches targeting main.
+
+Use meaningful Conventional Commits.
+
+Preserve individual commits and logical commit boundaries.
+
+Never squash commits or use squash merging.
+
+Do not rebase published branches or force-push.
+
+Commit, push and create pull requests only when authorized
+by the task or maintainer.
+
+Apply appropriate release and categorization labels to PRs.
+
+Never merge a pull request autonomously.
+
+The maintainer reviews and merges changes using merge commits.
+
+Successful merges into main initiate the automated production
+deployment and semantic release pipeline.
+
+Do not bypass that pipeline or deploy manually without
+explicit authorization.
+
+## Documentation
+
+Update documentation when a change materially affects
+architecture, business behavior or operating procedures.
+
+Record significant architectural decisions in ADRs.
+
+Do not duplicate implementation details in Markdown.
+
+Do not rewrite domain specifications merely to match an
+implementation that violates them.
+
+Create reusable skills only when a repeatable procedure
+warrants one.
+
+## Completion
+
+When reporting completion, summarize:
+
+1. Implemented functionality.
+2. Material technical decisions and assumptions.
+3. Tests and verification actually performed.
+4. Known limitations and unresolved requirements.
+5. Commit or pull request information, when applicable.
+
+Do not conceal incomplete work or unrelated failures.
+
+Stop at the requested task boundary.
