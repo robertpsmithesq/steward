@@ -347,7 +347,7 @@ jobs:
       - name: Publish GitHub release
         id: release
         if: steps.existing.outputs.released == 'false'
-        uses: release-drafter/release-drafter@v7
+        uses: release-drafter/release-drafter@v8
         with:
           publish: true
           commitish: ${{ needs.publish.outputs.revision }}
