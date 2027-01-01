@@ -72,9 +72,18 @@ be used as the production deployment reference.
 
 Production deployments use immutable image digests.
 
-Application releases and production deployments are separate
-concepts. Publishing a semantic version is not required for
-deploying a verified commit.
+Semantic releases are automatically published following
+successful production deployment and public readiness
+verification.
+
+PR labels determine semantic version increments.
+Release Drafter generates categorized release notes.
+
+Every published release includes a semantic Git tag pointing
+to the deployed revision, the immutable container image digest
+and the Railway deployment identifier.
+
+Failed or skipped deployments do not produce releases.
 
 ## GitHub Production Environment
 
