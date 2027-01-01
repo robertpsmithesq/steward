@@ -98,6 +98,9 @@ jobs:
 
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      deployed: ${{ steps.verified.outputs.deployed }}
+      deployment_id: ${{ steps.deployment.outputs.deployment_id }}
 
     environment:
       name: production
@@ -300,4 +303,84 @@ jobs:
             echo "- Revision: $REVISION"
             echo "- Image: ${IMAGE}@${DIGEST}"
             echo "- Deployment ID: $DEPLOYMENT_ID"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Confirm verified deployment
+        id: verified
+        if: steps.revision.outputs.deploy == 'true'
+        run: echo "deployed=true" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Publish semantic release
+
+    needs:
+      - publish
+      - deploy
+
+    if: needs.deploy.outputs.deployed == 'true'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+      pull-requests: read
+
+    steps:
+      - name: Check whether revision is already released
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.publish.outputs.revision }}
+        run: |
+          tags="$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/tags" \
+            --jq ".[] | select(.commit.sha == \"$REVISION\") | .name")"
+
+          if echo "$tags" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Revision already has a semantic version tag."
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub release
+        id: release
+        if: steps.existing.outputs.released == 'false'
+        uses: release-drafter/release-drafter@v7
+        with:
+          publish: true
+          commitish: ${{ needs.publish.outputs.revision }}
+          footer: |
+            ## Deployment
+
+            - Revision: `${{ needs.publish.outputs.revision }}`
+            - Image: `${{ needs.publish.outputs.image }}@${{ needs.publish.outputs.digest }}`
+            - Railway deployment: `${{ needs.deploy.outputs.deployment_id }}`
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify release tag
+        if: steps.existing.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          REVISION: ${{ needs.publish.outputs.revision }}
+        run: |
+          actual="$(gh api \
+            "repos/${GITHUB_REPOSITORY}/commits/${TAG}" \
+            --jq '.sha')"
+
+          if [[ "$actual" != "$REVISION" ]]; then
+            echo "::error::Release tag does not match deployed revision."
+            exit 1
+          fi
+
+          echo "Verified $TAG points to $REVISION"
+
+          {
+            echo "## Published semantic release"
+            echo ""
+            echo "- Version: $TAG"
+            echo "- Revision: $REVISION"
           } >> "$GITHUB_STEP_SUMMARY"
