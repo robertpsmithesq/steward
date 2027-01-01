@@ -7,6 +7,7 @@ namespace Steward.Infrastructure.Tests.Fixtures;
 
 public sealed class PostgreSqlFixture : IAsyncLifetime
 {
+    public string ConnectionString => _container.GetConnectionString();
     private readonly PostgreSqlContainer _container =
         new PostgreSqlBuilder("postgres:18")
             .WithDatabase("steward_test")

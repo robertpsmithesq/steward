@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -9,12 +10,20 @@ namespace Steward.Infrastructure.Persistence;
 
 public sealed class StewardDbContext(
     DbContextOptions<StewardDbContext> options)
-    : IdentityUserContext<User, Guid>(options), IUnitOfWork
+    : IdentityUserContext<User, Guid>(options),
+      IUnitOfWork,
+      IDataProtectionKeyContext
 {
     public DbSet<Household> Households => Set<Household>();
 
     public DbSet<HouseholdMember> HouseholdMembers =>
         Set<HouseholdMember>();
+
+    public DbSet<DataProtectionKey> DataProtectionKeys
+    {
+        get;
+        set;
+    } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

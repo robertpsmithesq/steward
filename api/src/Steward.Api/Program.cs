@@ -29,6 +29,10 @@ builder.Services.AddStewardAuthentication(
     builder.Environment,
     builder.Configuration);
 
+builder.Services.AddStewardDataProtection(
+    builder.Environment,
+    builder.Configuration);
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
