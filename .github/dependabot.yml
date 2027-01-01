@@ -1,0 +1,115 @@
+version: 2
+
+updates:
+  # .NET application and test dependencies
+  - package-ecosystem: nuget
+    directory: /api
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - patch
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      microsoft:
+        patterns:
+          - "Microsoft.*"
+      npgsql:
+        patterns:
+          - "Npgsql.*"
+      openiddict:
+        patterns:
+          - "OpenIddict.*"
+      testing:
+        patterns:
+          - "xunit*"
+          - "NSubstitute*"
+          - "Testcontainers*"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - patch
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # API container images
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+      - infrastructure
+      - patch
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+
+  # Local PostgreSQL container
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+      - infrastructure
+      - patch
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+
+  # Railway infrastructure tooling
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+      - patch
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      infrastructure-tooling:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
