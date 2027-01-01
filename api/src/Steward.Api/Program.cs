@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 using Steward.Api.Authentication;
+using Steward.Api.Hosting;
 using Steward.Api.OpenApi;
 using Steward.Application;
 using Steward.Infrastructure;
@@ -15,6 +16,9 @@ var connectionString = builder.Configuration
         "Database connection string is not configured.");
 
 builder.Services.AddInfrastructure(connectionString);
+
+builder.Services.AddStewardReverseProxy(
+    builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddRazorPages();
@@ -34,6 +38,8 @@ builder.Services.AddStewardDataProtection(
     builder.Configuration);
 
 var app = builder.Build();
+
+app.UseStewardReverseProxy();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
