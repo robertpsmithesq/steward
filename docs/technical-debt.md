@@ -44,6 +44,7 @@ See `docs/operations/` for current operational procedures.
 - Token invalidation following security-sensitive account changes.
 - Authentication rate limiting and abuse protection.
 - Structured Identity validation errors instead of provisional exception handling.
+- MCP sign-in: confirm whether the existing OAuth server replaces the API keys planned in ADR 0004.
 
 ## Household management
 
@@ -52,6 +53,20 @@ See `docs/operations/` for current operational procedures.
 - User discovery and membership invitations.
 - Expanded membership read models containing display names.
 - Individual membership retrieval, if required by clients.
+
+## Financial Accounts
+
+- Deletion of accounts added by mistake.
+
+## Accounting
+
+Resolve these before implementing the Accounting domain:
+
+- Monetary precision and rounding.
+- Whether corrections link to the entries they correct.
+- Opening balances for accounts added after initial setup.
+- Protection against duplicate submissions.
+- Whether new households receive a default chart of accounts.
 
 ## Architecture
 
@@ -66,7 +81,13 @@ See `docs/operations/` for current operational procedures.
 - Extract shared test data helpers when additional domains introduce meaningful duplication.
 - Introduce database reset infrastructure if unique test data is no longer sufficient.
 - Expand concurrency tests to cover parallel transaction scheduling and deadlocks when warranted.
+- Consider additional testing tools, such as mutation testing with Stryker.NET, to find gaps in domain tests.
+  Accounting is a likely starting point.
 - Test production hosting, reverse proxy behavior and deployment configuration separately from in-process HTTP tests.
+
+## Development workflow
+
+- Automatic Claude review of changes to business logic, persistence, authentication and API controllers.
 
 ## API conventions
 
